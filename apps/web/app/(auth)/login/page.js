@@ -52,11 +52,11 @@ function LoginForm() {
 
   return (
     <AuthShell
-      title="Sign in to NichePulse"
+      title="Sign in to SignalIntel"
       subtitle="Access your isolated competitive intelligence workspace."
       footer={
         <>
-          New to NichePulse?{" "}
+          New to SignalIntel?{" "}
           <Link href="/register" className="font-medium text-brand-700 hover:text-brand-600">
             Create an account
           </Link>

@@ -1,8 +1,8 @@
-# NichePulse — Authentication Architecture (Milestone 02)
+# SignalIntel — Authentication Architecture (Milestone 02)
 
 ## 1. Design Overview
 
-NichePulse uses cookie-based browser authentication backed by server-side session state, short-lived JWT access tokens, and rotating opaque refresh tokens. No tokens are ever stored in `localStorage` or `sessionStorage`.
+SignalIntel uses cookie-based browser authentication backed by server-side session state, short-lived JWT access tokens, and rotating opaque refresh tokens. No tokens are ever stored in `localStorage` or `sessionStorage`.
 
 - **Password Hashing:** Argon2id (`argon2-cffi`, `time_cost=3`, `memory_cost=65536`, `parallelism=2`). Minimum 15 characters, supports up to 256 characters with zero silent truncation, rejects common/weak/email-containing passwords, and supports automatic parameter rehashing on login.
 - **Access Token:** Short-lived JWT (`15m` default) stored in `HttpOnly` cookie `np_access_token`. Claims: `sub`, `sid`, `iss`, `aud`, `iat`, `exp`, `jti`. Permissions are **never** trusted from JWT claims; every request verifies live session status in `auth_sessions` and live membership in `organization_members`.

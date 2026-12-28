@@ -43,7 +43,7 @@ export default function RegisterPage() {
 
   return (
     <AuthShell
-      title="Create your NichePulse account"
+      title="Create your SignalIntel account"
       subtitle="Start with a secure personal identity before creating your workspace."
       footer={
         <>

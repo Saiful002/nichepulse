@@ -1,7 +1,7 @@
 .PHONY: help api-dev web-dev test lint format docker-up docker-down migrate-up migrate-down
 
 help:
-	@echo "NichePulse Development Commands:"
+	@echo "SignalIntel Development Commands:"
 	@echo "  make api-dev      - Start FastAPI backend locally"
 	@echo "  make web-dev      - Start Next.js frontend locally"
 	@echo "  make test         - Run backend Pytest suite"

@@ -1,11 +1,12 @@
-"""Centralized RBAC permission definitions and role-assignment policy."""
+"""Centralized RBAC workspace and platform-admin permission definitions."""
 
 from enum import StrEnum
 
-from app.core.constants import OrganizationRole
+from app.core.constants import OrganizationRole, PlatformRole
 
 
 class Permission(StrEnum):
+    # Milestone 02 — Organization & Team
     ORGANIZATION_READ = "organization.read"
     ORGANIZATION_UPDATE = "organization.update"
     ORGANIZATION_TRANSFER_OWNERSHIP = "organization.transfer_ownership"
@@ -14,50 +15,93 @@ class Permission(StrEnum):
     MEMBERS_UPDATE_ROLE = "members.update_role"
     MEMBERS_REMOVE = "members.remove"
     INVITATIONS_REVOKE = "invitations.revoke"
-    # Reserved for Milestone 03+ business modules
+
+    # Milestone 03 — Business Configuration
+    BUSINESS_PROFILE_READ = "business_profile.read"
+    BUSINESS_PROFILE_UPDATE = "business_profile.update"
+    ORGANIZATION_BRANDS_READ = "organization_brands.read"
+    ORGANIZATION_BRANDS_MANAGE = "organization_brands.manage"
+    MARKETS_READ = "markets.read"
+    MARKETS_MANAGE = "markets.manage"
+    COMPETITORS_READ = "competitors.read"
+    COMPETITORS_CREATE = "competitors.create"
+    COMPETITORS_UPDATE = "competitors.update"
+    COMPETITORS_ARCHIVE = "competitors.archive"
+    SOURCES_READ = "sources.read"
+    SOURCES_CONFIGURE = "sources.configure"
+    SOURCES_REQUEST = "sources.request"
+    MONITORING_READ = "monitoring.read"
+    MONITORING_UPDATE = "monitoring.update"
+    ONBOARDING_READ = "onboarding.read"
+    ONBOARDING_MANAGE = "onboarding.manage"
+
+    # Reserved for Milestone 04–07
     INTELLIGENCE_READ = "intelligence.read"
     INTELLIGENCE_REVIEW = "intelligence.review"
     REPORTS_READ = "reports.read"
     BILLING_MANAGE = "billing.manage"
 
 
+class PlatformPermission(StrEnum):
+    """Global platform-administration permissions (never inherited from workspace roles)."""
+
+    INDUSTRIES_MANAGE = "industries.manage"
+    GLOBAL_BRANDS_MANAGE = "global_brands.manage"
+    GLOBAL_SOURCES_MANAGE = "global_sources.manage"
+    SOURCE_POLICIES_REVIEW = "source_policies.review"
+    REVIEW_REQUESTS_MANAGE = "review_requests.manage"
+
+
+_READ_ONLY_WORKSPACE_PERMISSIONS: frozenset[Permission] = frozenset(
+    {
+        Permission.ORGANIZATION_READ,
+        Permission.MEMBERS_READ,
+        Permission.BUSINESS_PROFILE_READ,
+        Permission.ORGANIZATION_BRANDS_READ,
+        Permission.MARKETS_READ,
+        Permission.COMPETITORS_READ,
+        Permission.SOURCES_READ,
+        Permission.MONITORING_READ,
+        Permission.ONBOARDING_READ,
+        Permission.INTELLIGENCE_READ,
+        Permission.REPORTS_READ,
+    }
+)
+
+_ADMIN_WORKSPACE_PERMISSIONS: frozenset[Permission] = _READ_ONLY_WORKSPACE_PERMISSIONS | frozenset(
+    {
+        Permission.ORGANIZATION_UPDATE,
+        Permission.MEMBERS_INVITE,
+        Permission.MEMBERS_UPDATE_ROLE,
+        Permission.MEMBERS_REMOVE,
+        Permission.INVITATIONS_REVOKE,
+        Permission.BUSINESS_PROFILE_UPDATE,
+        Permission.ORGANIZATION_BRANDS_MANAGE,
+        Permission.MARKETS_MANAGE,
+        Permission.COMPETITORS_CREATE,
+        Permission.COMPETITORS_UPDATE,
+        Permission.COMPETITORS_ARCHIVE,
+        Permission.SOURCES_CONFIGURE,
+        Permission.SOURCES_REQUEST,
+        Permission.MONITORING_UPDATE,
+        Permission.ONBOARDING_MANAGE,
+        Permission.INTELLIGENCE_REVIEW,
+    }
+)
+
 ROLE_PERMISSIONS: dict[OrganizationRole, frozenset[Permission]] = {
     OrganizationRole.OWNER: frozenset(Permission),
-    OrganizationRole.ADMIN: frozenset(
-        {
-            Permission.ORGANIZATION_READ,
-            Permission.ORGANIZATION_UPDATE,
-            Permission.MEMBERS_READ,
-            Permission.MEMBERS_INVITE,
-            Permission.MEMBERS_UPDATE_ROLE,
-            Permission.MEMBERS_REMOVE,
-            Permission.INVITATIONS_REVOKE,
-            Permission.INTELLIGENCE_READ,
-            Permission.INTELLIGENCE_REVIEW,
-            Permission.REPORTS_READ,
-        }
-    ),
-    OrganizationRole.REVIEWER: frozenset(
-        {
-            Permission.ORGANIZATION_READ,
-            Permission.MEMBERS_READ,
-            Permission.INTELLIGENCE_READ,
-            Permission.INTELLIGENCE_REVIEW,
-            Permission.REPORTS_READ,
-        }
-    ),
-    OrganizationRole.MEMBER: frozenset(
-        {
-            Permission.ORGANIZATION_READ,
-            Permission.MEMBERS_READ,
-            Permission.INTELLIGENCE_READ,
-            Permission.REPORTS_READ,
-        }
-    ),
+    OrganizationRole.ADMIN: _ADMIN_WORKSPACE_PERMISSIONS,
+    OrganizationRole.REVIEWER: _READ_ONLY_WORKSPACE_PERMISSIONS
+    | frozenset({Permission.INTELLIGENCE_REVIEW}),
+    OrganizationRole.MEMBER: _READ_ONLY_WORKSPACE_PERMISSIONS,
 }
 
-# Roles that an actor role is allowed to invite or assign via membership updates.
-# Owner cannot be assigned via invitation or member role update (requires transfer-ownership).
+PLATFORM_ROLE_PERMISSIONS: dict[PlatformRole, frozenset[PlatformPermission]] = {
+    PlatformRole.SUPER_ADMIN: frozenset(PlatformPermission),
+    PlatformRole.USER: frozenset(),
+}
+
 ASSIGNABLE_ROLES_BY_ACTOR: dict[OrganizationRole, frozenset[OrganizationRole]] = {
     OrganizationRole.OWNER: frozenset(
         {
@@ -89,6 +133,21 @@ def get_permissions_for_role(role: OrganizationRole | str) -> frozenset[Permissi
 def has_permission(role: OrganizationRole | str, permission: Permission) -> bool:
     """Return True only when the role explicitly includes the requested permission."""
     return permission in get_permissions_for_role(role)
+
+
+def has_platform_permission(
+    platform_role: PlatformRole | str, permission: PlatformPermission
+) -> bool:
+    """Return True only when the user's platform role explicitly includes the permission."""
+    try:
+        resolved = (
+            platform_role
+            if isinstance(platform_role, PlatformRole)
+            else PlatformRole(platform_role)
+        )
+    except ValueError:
+        return False
+    return permission in PLATFORM_ROLE_PERMISSIONS.get(resolved, frozenset())
 
 
 def can_assign_role(actor_role: OrganizationRole, target_role: OrganizationRole) -> bool:

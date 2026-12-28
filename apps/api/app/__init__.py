@@ -1,1 +1,1 @@
-"""NichePulse API application package."""
+"""SignalIntel API application package."""

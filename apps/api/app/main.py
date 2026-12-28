@@ -1,4 +1,4 @@
-"""FastAPI application entry point for NichePulse."""
+"""FastAPI application entry point for SignalIntel."""
 
 import logging
 from collections.abc import AsyncIterator
@@ -43,7 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title=f"{resolved_settings.app_name} API",
         version=resolved_settings.app_version,
-        description="AI-Powered Business Intelligence Platform API",
+        description=resolved_settings.app_description,
         docs_url="/docs",
         redoc_url="/redoc",
         openapi_url="/openapi.json",

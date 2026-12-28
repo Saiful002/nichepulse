@@ -1,6 +1,7 @@
 {
-  "name": "nichepulse-web",
-  "version": "0.1.0",
+  "name": "signalintel-web",
+  "version": "0.2.0",
+  "description": "SignalIntel — AI-Powered Business Intelligence SaaS Frontend",
   "private": true,
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",

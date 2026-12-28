@@ -1,8 +1,8 @@
-# NichePulse — System Architecture (Milestone 01)
+# SignalIntel — System Architecture (Milestone 01)
 
 ## 1. Architectural Overview
 
-NichePulse is designed as a **modular monolith** with clearly separated layers so domain modules can evolve cleanly without premature microservice overhead.
+SignalIntel is designed as a **modular monolith** with clearly separated layers so domain modules can evolve cleanly without premature microservice overhead.
 
 ```text
 +------------------------------------------------------+

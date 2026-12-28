@@ -1,8 +1,8 @@
-# NichePulse — Database Security & PostgreSQL RLS Guide
+# SignalIntel — Database Security & PostgreSQL RLS Guide
 
 ## 1. Dual-Role Architecture
 
-NichePulse separates schema ownership from runtime application access:
+SignalIntel separates schema ownership from runtime application access:
 
 | Role | Purpose | Privileges | Env Variable |
 | --- | --- | --- | --- |

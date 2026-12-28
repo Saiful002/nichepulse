@@ -45,7 +45,7 @@ export default function HomePage() {
               DTC Brands
             </h1>
             <p className="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">
-              NichePulse monitors approved competitor sources, preserves
+              SignalIntel monitors approved competitor sources, preserves
               append-only price and product history, and delivers verified
               weekly intelligence powered by Google Gemini. This shell verifies
               core runtime infrastructure before onboarding and workspace
@@ -92,7 +92,7 @@ export default function HomePage() {
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
-          <span>NichePulse — AI Business Intelligence Platform</span>
+          <span>SignalIntel — AI Business Intelligence Platform</span>
           <span>Foundation Shell · Next.js (JavaScript) + FastAPI</span>
         </div>
       </footer>

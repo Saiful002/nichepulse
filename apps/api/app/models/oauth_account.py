@@ -14,7 +14,7 @@ def _utcnow() -> datetime:
 
 
 class OAuthAccount(Base):
-    """External OAuth identity linked to a NichePulse user."""
+    """External OAuth identity linked to a SignalIntel user."""
 
     __tablename__ = "oauth_accounts"
 

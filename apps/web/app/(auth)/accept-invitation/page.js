@@ -48,7 +48,7 @@ function AcceptInvitationContent() {
   return (
     <AuthShell
       title="Workspace Invitation"
-      subtitle="Accept your invitation to join a NichePulse organization workspace."
+      subtitle="Accept your invitation to join a SignalIntel organization workspace."
     >
       {acceptedOrg ? (
         <div className="space-y-4 text-center">

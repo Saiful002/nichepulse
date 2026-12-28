@@ -1,19 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Activity } from "lucide-react";
+import BrandMark from "../BrandMark";
 
 export default function AuthShell({ title, subtitle, children, footer }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-12">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <Link href="/" className="inline-flex items-center gap-2.5">
+          <Link href="/" aria-label="SignalIntel Home" className="inline-flex items-center gap-2.5">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-700 text-white shadow-sm">
-              <Activity className="h-5 w-5" />
+              <BrandMark className="h-5 w-5" />
             </div>
             <span className="text-xl font-semibold tracking-tight text-slate-900">
-              NichePulse
+              SignalIntel
             </span>
           </Link>
           <h1 className="mt-6 text-2xl font-semibold tracking-tight text-slate-900">

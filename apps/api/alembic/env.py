@@ -1,4 +1,4 @@
-"""Alembic migration environment wired to NichePulse settings and SQLAlchemy metadata."""
+"""Alembic migration environment wired to SignalIntel settings and SQLAlchemy metadata."""
 
 from logging.config import fileConfig
 from pathlib import Path

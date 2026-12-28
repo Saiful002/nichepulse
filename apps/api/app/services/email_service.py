@@ -161,16 +161,16 @@ class EmailService:
     ) -> EmailDispatchResult:
         link = f"{self.settings.frontend_url.rstrip('/')}/verify-email?token={token}"
         safe_name = html.escape(full_name)
-        subject = "Verify your NichePulse email address"
+        subject = "Verify your SignalIntel email address"
         text_body = (
             f"Hi {full_name},\n\n"
-            f"Please verify your NichePulse email address by opening this link:\n{link}\n\n"
+            f"Please verify your SignalIntel email address by opening this link:\n{link}\n\n"
             f"This link expires in {self.settings.email_verification_expire_hours} hours.\n"
-            "If you did not create a NichePulse account, you can safely ignore this email."
+            "If you did not create a SignalIntel account, you can safely ignore this email."
         )
         html_body = (
             f"<p>Hi {safe_name},</p>"
-            "<p>Welcome to <strong>NichePulse</strong>. Please confirm your email address:</p>"
+            "<p>Welcome to <strong>SignalIntel</strong>. Please confirm your email address:</p>"
             f'<p><a href="{link}">Verify Email Address</a></p>'
             f"<p>This link expires in {self.settings.email_verification_expire_hours} hours.</p>"
         )
@@ -183,16 +183,16 @@ class EmailService:
     ) -> EmailDispatchResult:
         link = f"{self.settings.frontend_url.rstrip('/')}/reset-password?token={token}"
         safe_name = html.escape(full_name)
-        subject = "Reset your NichePulse password"
+        subject = "Reset your SignalIntel password"
         text_body = (
             f"Hi {full_name},\n\n"
-            f"We received a request to reset your NichePulse password:\n{link}\n\n"
+            f"We received a request to reset your SignalIntel password:\n{link}\n\n"
             f"This link expires in {self.settings.password_reset_expire_minutes} minutes.\n"
             "If you did not request a password reset, you can safely ignore this email."
         )
         html_body = (
             f"<p>Hi {safe_name},</p>"
-            "<p>Use the link below to set a new NichePulse password:</p>"
+            "<p>Use the link below to set a new SignalIntel password:</p>"
             f'<p><a href="{link}">Reset Password</a></p>'
             f"<p>This link expires in {self.settings.password_reset_expire_minutes} minutes.</p>"
         )
@@ -213,16 +213,16 @@ class EmailService:
         safe_org = html.escape(organization_name)
         safe_inviter = html.escape(inviter_name)
         safe_role = html.escape(role)
-        subject = f"You're invited to join {organization_name} on NichePulse"
+        subject = f"You're invited to join {organization_name} on SignalIntel"
         text_body = (
-            f"{inviter_name} invited you to join {organization_name} on NichePulse "
+            f"{inviter_name} invited you to join {organization_name} on SignalIntel "
             f"as a {role}.\n\n"
             f"Accept your invitation here:\n{link}\n\n"
             f"This invitation expires in {self.settings.invitation_expire_hours} hours."
         )
         html_body = (
             f"<p><strong>{safe_inviter}</strong> invited you to join "
-            f"<strong>{safe_org}</strong> on NichePulse as <strong>{safe_role}</strong>.</p>"
+            f"<strong>{safe_org}</strong> on SignalIntel as <strong>{safe_role}</strong>.</p>"
             f'<p><a href="{link}">Accept Invitation</a></p>'
             f"<p>This invitation expires in {self.settings.invitation_expire_hours} hours.</p>"
         )
@@ -234,15 +234,15 @@ class EmailService:
         self, *, to_email: str, full_name: str
     ) -> EmailDispatchResult:
         safe_name = html.escape(full_name)
-        subject = "Your NichePulse password was changed"
+        subject = "Your SignalIntel password was changed"
         text_body = (
             f"Hi {full_name},\n\n"
-            "Your NichePulse password was recently changed and existing sessions were signed out.\n"
+            "Your SignalIntel password was recently changed and existing sessions were signed out.\n"
             "If you did not perform this action, reset your password immediately."
         )
         html_body = (
             f"<p>Hi {safe_name},</p>"
-            "<p>Your NichePulse password was changed and prior active sessions were signed out.</p>"
+            "<p>Your SignalIntel password was changed and prior active sessions were signed out.</p>"
             "<p>If you did not make this change, reset your password immediately.</p>"
         )
         return self.send(

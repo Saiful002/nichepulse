@@ -31,7 +31,7 @@ _COMMON_PASSWORDS: frozenset[str] = frozenset(
         "admin1234567890",
         "changeme1234567",
         "correcthorsebatterystaple",
-        "nichepulse12345",
+        "signalintel12345",
         "aaaaaaaaaaaaaaaa",
         "000000000000000",
     }

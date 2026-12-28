@@ -1,4 +1,4 @@
-"""Pytest configuration and isolated fixtures for NichePulse API tests."""
+"""Pytest configuration and isolated fixtures for SignalIntel API tests."""
 
 import os
 from collections.abc import Generator
@@ -7,10 +7,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-os.environ.setdefault("APP_NAME", "NichePulse")
+os.environ.setdefault("APP_NAME", "SignalIntel")
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("APP_VERSION", "0.1.0")
-os.environ.setdefault("DATABASE_URL", "sqlite:///./test_nichepulse.db")
+os.environ.setdefault("DATABASE_URL", "sqlite:///./test_signalintel.db")
 os.environ.setdefault("REDIS_URL", "redis://127.0.0.1:6379/0")
 os.environ.setdefault("LOG_LEVEL", "INFO")
 
@@ -22,10 +22,10 @@ from app.main import create_app  # noqa: E402
 @pytest.fixture()
 def test_settings(tmp_path) -> Generator[Settings, None, None]:
     """Provide isolated Settings pointing to a per-test temporary database."""
-    db_file = tmp_path / "nichepulse_test.db"
+    db_file = tmp_path / "signalintel_test.db"
     settings = Settings(
         _env_file=None,
-        APP_NAME="NichePulse",
+        APP_NAME="SignalIntel",
         APP_ENV="test",
         APP_VERSION="0.1.0",
         DATABASE_URL=f"sqlite:///{db_file.as_posix()}",

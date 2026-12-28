@@ -1,4 +1,4 @@
-# NichePulse — Development Setup Guide
+# SignalIntel — Development Setup Guide
 
 ## 1. Prerequisites
 - **Python:** 3.12+ (tested on Python 3.15.2)

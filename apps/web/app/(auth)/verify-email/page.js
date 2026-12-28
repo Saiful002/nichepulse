@@ -93,7 +93,7 @@ function VerifyEmailContent() {
             <MailCheck className="h-6 w-6" />
           </div>
           <p className="text-sm text-slate-600">
-            Click below to confirm your email address and activate your NichePulse account.
+            Click below to confirm your email address and activate your SignalIntel account.
           </p>
           <button
             type="button"

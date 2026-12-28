@@ -1,8 +1,8 @@
-# NichePulse — Multi-Tenancy Architecture (Milestone 02)
+# SignalIntel — Multi-Tenancy Architecture (Milestone 02)
 
 ## 1. Tenant Model
 
-NichePulse is a multi-tenant B2B SaaS where a single user identity can belong to multiple isolated customer organizations (`organizations`) via `organization_members`.
+SignalIntel is a multi-tenant B2B SaaS where a single user identity can belong to multiple isolated customer organizations (`organizations`) via `organization_members`.
 
 ```mermaid
 erDiagram

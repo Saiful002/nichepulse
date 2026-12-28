@@ -1,4 +1,4 @@
-# NichePulse — Authentication & Multi-Tenancy API Reference
+# SignalIntel — Authentication & Multi-Tenancy API Reference
 
 All routes are mounted under `/api/v1` and documented live in Swagger UI at `http://localhost:8000/docs`.
 

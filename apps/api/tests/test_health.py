@@ -24,7 +24,7 @@ def test_application_startup_and_docs(client: TestClient) -> None:
 
     assert docs_response.status_code == 200
     assert openapi_response.status_code == 200
-    assert openapi_response.json()["info"]["title"] == "NichePulse API"
+    assert openapi_response.json()["info"]["title"] == "SignalIntel API"
     assert openapi_response.json()["info"]["version"] == "0.1.0"
 
 
@@ -35,7 +35,7 @@ def test_health_endpoint(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.json() == {
         "success": True,
-        "application": "NichePulse",
+        "application": "SignalIntel",
         "version": "0.1.0",
         "status": "healthy",
     }

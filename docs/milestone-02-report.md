@@ -1,4 +1,4 @@
-# NichePulse — Milestone 02 Implementation Report
+# SignalIntel — Milestone 02 Implementation Report
 
 **Date:** 2026-12-28  
 **Milestone:** M02 — Authentication, Authorization & Multi-Tenancy  
@@ -8,7 +8,7 @@
 ---
 
 ## A. Executive Summary
-Milestone 02 extends the NichePulse Milestone 01 foundation with a complete multi-tenant identity, authentication, RBAC, PostgreSQL Row-Level Security (RLS), invitation, workspace-switching, and audit-logging system across both the FastAPI backend and the **JavaScript-only** Next.js 15 frontend.
+Milestone 02 extends the SignalIntel Milestone 01 foundation with a complete multi-tenant identity, authentication, RBAC, PostgreSQL Row-Level Security (RLS), invitation, workspace-switching, and audit-logging system across both the FastAPI backend and the **JavaScript-only** Next.js 15 frontend.
 
 All 29 REST API endpoints, 8 SQLAlchemy 2.x models, 2 incremental Alembic migrations (`0002_identity_and_security` and `0003_postgresql_rls`), 13 Next.js pages, and 6 architecture/API/security documents have been implemented and live-verified. All **25/25 Pytest tests** pass (`0` failures, `0` skipped) — including real PostgreSQL RLS isolation tests running under the restricted non-superuser `nichepulse_app` role (`rolsuper=f`, `rolbypassrls=f`). Ruff passes (`0` errors), Black passes (`63` files unchanged), `next build` compiles all 16 routes cleanly with `0` TypeScript files, and all 5 Docker Compose services (`postgres`, `redis`, `mailpit`, `api`, `web`) are running healthy.
 

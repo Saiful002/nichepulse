@@ -38,7 +38,11 @@ class Settings(BaseSettings):
     )
 
     # Application
-    app_name: str = Field(default="NichePulse", alias="APP_NAME")
+    app_name: str = Field(default="SignalIntel", alias="APP_NAME")
+    app_description: str = Field(
+        default="AI-Powered Business Intelligence and Competitive Market Research API.",
+        alias="APP_DESCRIPTION",
+    )
     app_env: Literal["development", "staging", "production", "test"] = Field(
         default="development",
         alias="APP_ENV",
@@ -83,8 +87,8 @@ class Settings(BaseSettings):
         default="HS256",
         alias="JWT_ALGORITHM",
     )
-    jwt_issuer: str = Field(default="nichepulse", alias="JWT_ISSUER")
-    jwt_audience: str = Field(default="nichepulse-web", alias="JWT_AUDIENCE")
+    jwt_issuer: str = Field(default="signalintel", alias="JWT_ISSUER")
+    jwt_audience: str = Field(default="signalintel-web", alias="JWT_AUDIENCE")
     access_token_expire_minutes: int = Field(
         default=15, ge=1, le=120, alias="ACCESS_TOKEN_EXPIRE_MINUTES"
     )
@@ -170,8 +174,88 @@ class Settings(BaseSettings):
         default=True, alias="RATE_LIMIT_FAIL_CLOSED_IN_PROD"
     )
 
-    # Workspaces
+    # Workspaces & Milestone 03 Business Configuration Limits
     max_workspaces_per_user: int = Field(default=5, ge=1, le=100, alias="MAX_WORKSPACES_PER_USER")
+    max_active_competitors_per_workspace: int = Field(
+        default=10, ge=1, le=500, alias="MAX_ACTIVE_COMPETITORS_PER_WORKSPACE"
+    )
+    max_ai_discovered_competitors_per_workspace: int = Field(
+        default=5, ge=1, le=100, alias="MAX_AI_DISCOVERED_COMPETITORS_PER_WORKSPACE"
+    )
+    max_own_brands_per_workspace: int = Field(
+        default=3, ge=1, le=50, alias="MAX_OWN_BRANDS_PER_WORKSPACE"
+    )
+    max_active_markets_per_workspace: int = Field(
+        default=5, ge=1, le=50, alias="MAX_ACTIVE_MARKETS_PER_WORKSPACE"
+    )
+    max_configured_sources_per_workspace: int = Field(
+        default=50, ge=1, le=500, alias="MAX_CONFIGURED_SOURCES_PER_WORKSPACE"
+    )
+    default_page_size: int = Field(default=20, ge=1, le=100, alias="DEFAULT_PAGE_SIZE")
+    max_page_size: int = Field(default=100, ge=1, le=200, alias="MAX_PAGE_SIZE")
+    source_policy_review_validity_days: int = Field(
+        default=90, ge=1, le=730, alias="SOURCE_POLICY_REVIEW_VALIDITY_DAYS"
+    )
+    source_approval_required: bool = Field(default=True, alias="SOURCE_APPROVAL_REQUIRED")
+    business_onboarding_enabled: bool = Field(default=True, alias="BUSINESS_ONBOARDING_ENABLED")
+    min_competitors_for_collection_readiness: int = Field(
+        default=1, ge=1, le=50, alias="MIN_COMPETITORS_FOR_COLLECTION_READINESS"
+    )
+    collection_config_schema_version: str = Field(
+        default="1.0", alias="COLLECTION_CONFIG_SCHEMA_VERSION"
+    )
+    live_collection_enabled: bool = Field(default=False, alias="LIVE_COLLECTION_ENABLED")
+
+    # Gemini AI & Automatic Competitor Discovery (M03 Extension)
+    gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
+    gemini_model: str = Field(default="gemini-2.5-flash", alias="GEMINI_MODEL")
+    gemini_request_timeout_seconds: int = Field(
+        default=90, ge=5, le=300, alias="GEMINI_REQUEST_TIMEOUT_SECONDS"
+    )
+    gemini_max_retries: int = Field(default=2, ge=0, le=5, alias="GEMINI_MAX_RETRIES")
+    gemini_max_output_tokens: int = Field(
+        default=8192, ge=256, le=65536, alias="GEMINI_MAX_OUTPUT_TOKENS"
+    )
+    gemini_search_grounding_enabled: bool = Field(
+        default=True, alias="GEMINI_SEARCH_GROUNDING_ENABLED"
+    )
+    competitor_discovery_enabled: bool = Field(default=True, alias="COMPETITOR_DISCOVERY_ENABLED")
+    competitor_auto_add_min_relevance_score: int = Field(
+        default=75, ge=0, le=100, alias="COMPETITOR_AUTO_ADD_MIN_RELEVANCE_SCORE"
+    )
+    business_analysis_cache_ttl_hours: int = Field(
+        default=168, ge=1, le=720, alias="BUSINESS_ANALYSIS_CACHE_TTL_HOURS"
+    )
+    competitor_discovery_max_candidates: int = Field(
+        default=25, ge=1, le=50, alias="COMPETITOR_DISCOVERY_MAX_CANDIDATES"
+    )
+    competitor_discovery_max_search_queries: int = Field(
+        default=8, ge=1, le=20, alias="COMPETITOR_DISCOVERY_MAX_SEARCH_QUERIES"
+    )
+    competitor_discovery_max_ai_requests: int = Field(
+        default=12, ge=1, le=40, alias="COMPETITOR_DISCOVERY_MAX_AI_REQUESTS"
+    )
+    competitor_discovery_max_runtime_seconds: int = Field(
+        default=600, ge=30, le=1800, alias="COMPETITOR_DISCOVERY_MAX_RUNTIME_SECONDS"
+    )
+    competitor_discovery_max_jobs_per_day: int = Field(
+        default=3, ge=1, le=100, alias="COMPETITOR_DISCOVERY_MAX_JOBS_PER_DAY"
+    )
+    competitor_discovery_cooldown_minutes: int = Field(
+        default=30, ge=0, le=1440, alias="COMPETITOR_DISCOVERY_COOLDOWN_MINUTES"
+    )
+    competitor_discovery_cache_ttl_hours: int = Field(
+        default=24, ge=1, le=168, alias="COMPETITOR_DISCOVERY_CACHE_TTL_HOURS"
+    )
+    website_analysis_max_pages: int = Field(
+        default=8, ge=1, le=15, alias="WEBSITE_ANALYSIS_MAX_PAGES"
+    )
+    website_analysis_page_timeout_seconds: int = Field(
+        default=15, ge=2, le=60, alias="WEBSITE_ANALYSIS_PAGE_TIMEOUT_SECONDS"
+    )
+    website_analysis_max_response_bytes: int = Field(
+        default=2097152, ge=65536, le=10485760, alias="WEBSITE_ANALYSIS_MAX_RESPONSE_BYTES"
+    )
 
     # Logging
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(

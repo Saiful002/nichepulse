@@ -1,4 +1,4 @@
-# NichePulse — Roles and Permissions (Milestone 02)
+# SignalIntel — Roles and Permissions (Milestone 02)
 
 ## 1. Platform Roles
 - `user`: Standard platform account (always assigned by public registration; cannot be overridden via request input).

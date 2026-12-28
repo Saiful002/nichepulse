@@ -3,9 +3,31 @@ import { AuthProvider } from "../contexts/auth-context";
 import { WorkspaceProvider } from "../contexts/workspace-context";
 
 export const metadata = {
-  title: "NichePulse — AI-Powered Business Intelligence",
+  title: {
+    default: "SignalIntel — AI-Powered Business Intelligence",
+    template: "%s | SignalIntel",
+  },
   description:
-    "Evidence-first competitive intelligence platform for US Skincare & Beauty DTC brands.",
+    "Discover competitors, monitor market signals, and uncover business opportunities with SignalIntel, an AI-powered business intelligence platform.",
+  applicationName: "SignalIntel",
+  manifest: "/manifest.json",
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: ["/favicon.svg"],
+  },
+  openGraph: {
+    title: "SignalIntel — AI-Powered Business Intelligence",
+    description:
+      "Turn Market Signals Into Business Intelligence. Discover competitors, understand market movements, and uncover growth opportunities.",
+    siteName: "SignalIntel",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SignalIntel — AI-Powered Business Intelligence",
+    description:
+      "Turn Market Signals Into Business Intelligence. AI-powered competitor discovery and market research.",
+  },
 };
 
 export default function RootLayout({ children }) {

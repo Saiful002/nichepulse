@@ -1,4 +1,4 @@
-# NichePulse — Milestone 02 Preflight Audit
+# SignalIntel — Milestone 02 Preflight Audit
 
 **Date:** 2026-12-28  
 **Scope:** Pre-implementation verification of Milestone 01 before building Milestone 02 (Authentication, Authorization & Multi-Tenancy).

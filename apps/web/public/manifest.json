@@ -1,0 +1,16 @@
+{
+  "name": "SignalIntel — AI-Powered Business Intelligence",
+  "short_name": "SignalIntel",
+  "description": "Turn Market Signals Into Business Intelligence. Discover competitors, monitor market signals, and uncover growth opportunities with AI-powered research.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

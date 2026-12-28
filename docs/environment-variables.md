@@ -1,10 +1,10 @@
-# NichePulse — Environment Variables Reference
+# SignalIntel — Environment Variables Reference
 
 All runtime configuration is supplied via environment variables (or a local `.env` file excluded from Git). Use `.env.example` as the template.
 
 | Variable | Purpose | Required | Default / Example |
 | --- | --- | --- | --- |
-| `APP_NAME` | Application display name | Optional | `NichePulse` |
+| `APP_NAME` | Application display name | Optional | `SignalIntel` |
 | `APP_ENV` | `development`, `staging`, `production`, or `test` | Optional | `development` |
 | `APP_VERSION` | Semantic API version | Optional | `0.2.0` |
 | `API_HOST` / `API_PORT` | Uvicorn bind address and port | Optional | `0.0.0.0` / `8000` |
@@ -18,7 +18,7 @@ All runtime configuration is supplied via environment variables (or a local `.en
 | `MIGRATION_DATABASE_URL` | Alembic DDL URL (`nichepulse_user` owner role) | Required (Prod/RLS) | `postgresql+psycopg://nichepulse_user:CHANGE_ME@postgres:5432/nichepulse` |
 | `REDIS_URL` | Redis connection URI | **Required** | `redis://redis:6379/0` |
 | `JWT_SECRET_KEY` | High-entropy >=32 char signing secret (rejected if placeholder in prod) | **Required (Prod)** | `CHANGE_ME_...` |
-| `JWT_ALGORITHM` / `JWT_ISSUER` / `JWT_AUDIENCE` | JWT verification parameters | Optional | `HS256` / `nichepulse` / `nichepulse-web` |
+| `JWT_ALGORITHM` / `JWT_ISSUER` / `JWT_AUDIENCE` | JWT verification parameters | Optional | `HS256` / `nichepulse` / `signalintel-web` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Short-lived access JWT TTL | Optional | `15` |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | Rotating refresh token TTL | Optional | `14` |
 | `SESSION_ABSOLUTE_EXPIRE_DAYS` | Hard upper bound on a refresh token family | Optional | `30` |

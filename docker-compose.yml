@@ -1,7 +1,9 @@
+name: signalintel
+
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: nichepulse-postgres
+    container_name: signalintel-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-nichepulse}
@@ -10,9 +12,9 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      - nichepulse_postgres_data:/var/lib/postgresql/data
+      - signalintel_postgres_data:/var/lib/postgresql/data
     networks:
-      - nichepulse_net
+      - signalintel_net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nichepulse_user} -d ${POSTGRES_DB:-nichepulse}"]
       interval: 10s
@@ -22,15 +24,15 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: nichepulse-redis
+    container_name: signalintel-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "127.0.0.1:6379:6379"
     volumes:
-      - nichepulse_redis_data:/data
+      - signalintel_redis_data:/data
     networks:
-      - nichepulse_net
+      - signalintel_net
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -40,13 +42,13 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.22
-    container_name: nichepulse-mailpit
+    container_name: signalintel-mailpit
     restart: unless-stopped
     ports:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
     networks:
-      - nichepulse_net
+      - signalintel_net
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8025/livez"]
       interval: 15s
@@ -58,12 +60,13 @@ services:
     build:
       context: ./apps/api
       dockerfile: Dockerfile
-    container_name: nichepulse-api
+    container_name: signalintel-api
     restart: unless-stopped
     env_file:
       - .env
     environment:
-      APP_NAME: ${APP_NAME:-NichePulse}
+      APP_NAME: ${APP_NAME:-SignalIntel}
+      APP_DESCRIPTION: ${APP_DESCRIPTION:-AI-Powered Business Intelligence Platform}
       APP_ENV: ${APP_ENV:-development}
       APP_VERSION: ${APP_VERSION:-0.2.0}
       API_HOST: 0.0.0.0
@@ -82,6 +85,10 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_SEARCH_GROUNDING_ENABLED: ${GEMINI_SEARCH_GROUNDING_ENABLED:-true}
+      COMPETITOR_DISCOVERY_ENABLED: ${COMPETITOR_DISCOVERY_ENABLED:-true}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
       - "8000:8000"
@@ -91,13 +98,40 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - nichepulse_net
+      - signalintel_net
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/v1/health"]
       interval: 15s
       timeout: 5s
       retries: 3
       start_period: 15s
+
+  worker:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: signalintel-worker
+    restart: unless-stopped
+    command: ["python", "-m", "app.workers.discovery_worker"]
+    env_file:
+      - .env
+    environment:
+      APP_NAME: ${APP_NAME:-SignalIntel}
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_SEARCH_GROUNDING_ENABLED: ${GEMINI_SEARCH_GROUNDING_ENABLED:-true}
+      COMPETITOR_DISCOVERY_ENABLED: ${COMPETITOR_DISCOVERY_ENABLED:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - signalintel_net
 
   web:
     build:
@@ -106,7 +140,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
         INTERNAL_API_URL: http://api:8000
-    container_name: nichepulse-web
+    container_name: signalintel-web
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
@@ -117,7 +151,7 @@ services:
       api:
         condition: service_healthy
     networks:
-      - nichepulse_net
+      - signalintel_net
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null 2>&1 || exit 1"]
       interval: 20s
@@ -126,9 +160,12 @@ services:
       start_period: 15s
 
 volumes:
-  nichepulse_postgres_data:
-  nichepulse_redis_data:
+  # Preserve existing persistent PostgreSQL and Redis volumes without data loss
+  signalintel_postgres_data:
+    name: nichepulse_nichepulse_postgres_data
+  signalintel_redis_data:
+    name: nichepulse_nichepulse_redis_data
 
 networks:
-  nichepulse_net:
+  signalintel_net:
     driver: bridge

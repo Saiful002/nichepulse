@@ -12,8 +12,14 @@ from app.db.session import get_engine
 from app.services.oauth_service import OAuthUserProfile
 
 
-def test_oauth_providers_status_and_unconfigured_redirect(client: TestClient) -> None:
+def test_oauth_providers_status_and_unconfigured_redirect(client: TestClient, monkeypatch) -> None:
     """Reports provider availability and safely redirects if OAuth credentials are unset."""
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "")
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "")
+    monkeypatch.setenv("GITHUB_CLIENT_ID", "")
+    monkeypatch.setenv("GITHUB_CLIENT_SECRET", "")
+    get_settings.cache_clear()
+
     res = client.get("/api/v1/auth/oauth/providers")
     assert res.status_code == 200
     assert res.json()["providers"]["google"]["enabled"] is False
