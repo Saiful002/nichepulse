@@ -18,3 +18,4 @@ END $$;
 
 GRANT CONNECT ON DATABASE nichepulse TO nichepulse_app;
 GRANT USAGE ON SCHEMA public TO nichepulse_app;
+SELECT * FROM pg_roles;

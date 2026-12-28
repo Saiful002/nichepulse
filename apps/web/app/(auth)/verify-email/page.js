@@ -114,11 +114,8 @@ function VerifyEmailContent() {
             </div>
           ) : (
             <p className="text-sm text-slate-600">
-              Check your inbox for a verification link. In local development, open Mailpit at{" "}
-              <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">
-                http://localhost:8025
-              </code>
-              .
+              Check your email inbox (and Spam/Promotions folder) for your verification link. If
+              your account is already verified, you can sign in directly.
             </p>
           )}
 
