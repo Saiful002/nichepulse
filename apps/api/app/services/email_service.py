@@ -80,27 +80,71 @@ class EmailService:
         text_body: str,
         html_body: str,
     ) -> EmailDispatchResult:
+        provider = self.settings.email_provider
+        host = self.settings.smtp_host
+        port = self.settings.smtp_port
+        username = self.settings.smtp_username.strip()
+        password = self.settings.smtp_password.strip()
+        use_tls = self.settings.smtp_use_tls
+        use_ssl = self.settings.smtp_use_ssl
+
+        if provider == "gmail":
+            if host in ("", "mailpit", "localhost", "127.0.0.1"):
+                host = "smtp.gmail.com"
+            if port == 1025:
+                port = 465 if use_ssl else 587
+            if not username or not password:
+                logger.error("SMTP_USERNAME or SMTP_PASSWORD is missing for gmail provider.")
+                return EmailDispatchResult(
+                    accepted=False,
+                    provider="gmail",
+                    detail="Gmail SMTP credentials are not configured.",
+                )
+
+        sender = self.settings.email_from
+        if provider == "gmail" and (not sender or sender.endswith("@example.com")):
+            sender = username
+
         msg = EmailMessage()
         msg["Subject"] = subject
-        msg["From"] = self.settings.email_from
+        msg["From"] = f"{self.settings.app_name} <{sender}>" if "<" not in sender else sender
         msg["To"] = to_email
         msg.set_content(text_body)
         msg.add_alternative(html_body, subtype="html")
 
         try:
-            with smtplib.SMTP(
-                self.settings.smtp_host,
-                self.settings.smtp_port,
-                timeout=5,
-            ) as smtp:
-                smtp.send_message(msg)
-            logger.info("Email accepted by SMTP (%s) subject=%s", self.settings.smtp_host, subject)
-            return EmailDispatchResult(accepted=True, provider="mailpit")
-        except Exception as exc:  # noqa: BLE001
-            logger.error("SMTP email dispatch failed: %s", type(exc).__name__)
+            if provider == "mailpit":
+                with smtplib.SMTP(host, port, timeout=10) as smtp:
+                    smtp.send_message(msg)
+            elif use_ssl:
+                with smtplib.SMTP_SSL(host, port, timeout=15) as smtp:
+                    if username and password:
+                        smtp.login(username, password)
+                    smtp.send_message(msg)
+            else:
+                with smtplib.SMTP(host, port, timeout=15) as smtp:
+                    smtp.ehlo()
+                    if use_tls or provider == "gmail":
+                        smtp.starttls()
+                        smtp.ehlo()
+                    if username and password:
+                        smtp.login(username, password)
+                    smtp.send_message(msg)
+
+            logger.info("Email accepted by SMTP (%s:%s) subject=%s", host, port, subject)
+            return EmailDispatchResult(accepted=True, provider=provider)
+        except smtplib.SMTPAuthenticationError:
+            logger.error("SMTP authentication failed for provider=%s host=%s", provider, host)
             return EmailDispatchResult(
                 accepted=False,
-                provider="mailpit",
+                provider=provider,
+                detail="SMTP authentication failed. Verify SMTP_USERNAME and Gmail App Password.",
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.error("SMTP email dispatch failed (%s): %s", provider, type(exc).__name__)
+            return EmailDispatchResult(
+                accepted=False,
+                provider=provider,
                 detail="Email transport unavailable.",
             )
 

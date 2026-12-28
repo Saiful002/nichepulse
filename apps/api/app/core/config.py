@@ -117,12 +117,16 @@ class Settings(BaseSettings):
     csrf_enabled: bool = Field(default=True, alias="CSRF_ENABLED")
 
     # Email
-    email_provider: Literal["mailpit", "resend", "console"] = Field(
+    email_provider: Literal["mailpit", "smtp", "gmail", "resend", "console"] = Field(
         default="mailpit",
         alias="EMAIL_PROVIDER",
     )
     smtp_host: str = Field(default="mailpit", alias="SMTP_HOST")
     smtp_port: int = Field(default=1025, ge=1, le=65535, alias="SMTP_PORT")
+    smtp_username: str = Field(default="", alias="SMTP_USERNAME")
+    smtp_password: str = Field(default="", alias="SMTP_PASSWORD")
+    smtp_use_tls: bool = Field(default=True, alias="SMTP_USE_TLS")
+    smtp_use_ssl: bool = Field(default=False, alias="SMTP_USE_SSL")
     email_from: str = Field(default="noreply@example.com", alias="EMAIL_FROM")
     resend_api_key: str = Field(default="", alias="RESEND_API_KEY")
 
