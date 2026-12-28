@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _CONFIG_PARENTS = Path(__file__).resolve().parents
@@ -14,6 +14,17 @@ _ENV_FILES = tuple(
     if idx < len(_CONFIG_PARENTS)
     for parent in (_CONFIG_PARENTS[idx],)
 ) + (".env",)
+
+_PLACEHOLDER_SECRETS = frozenset(
+    {
+        "",
+        "change_me",
+        "change_me_generate_at_least_32_chars_random_secret",
+        "secret",
+        "replace_me",
+        "dev-secret",
+    }
+)
 
 
 class Settings(BaseSettings):
@@ -26,6 +37,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # Application
     app_name: str = Field(default="NichePulse", alias="APP_NAME")
     app_env: Literal["development", "staging", "production", "test"] = Field(
         default="development",
@@ -33,21 +45,25 @@ class Settings(BaseSettings):
     )
     app_version: str = Field(default="0.1.0", alias="APP_VERSION")
 
+    # Server & Networking
     api_host: str = Field(default="0.0.0.0", alias="API_HOST")
     api_port: int = Field(default=8000, ge=1, le=65535, alias="API_PORT")
     cors_origins: str = Field(
         default="http://localhost:3000,http://127.0.0.1:3000",
         alias="CORS_ORIGINS",
     )
-
-    database_url: str = Field(..., min_length=1, alias="DATABASE_URL")
-    redis_url: str = Field(..., min_length=1, alias="REDIS_URL")
-
-    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
-        default="INFO",
-        alias="LOG_LEVEL",
+    allowed_origins: str = Field(
+        default="http://localhost:3000,http://127.0.0.1:3000",
+        alias="ALLOWED_ORIGINS",
     )
+    trusted_proxies: str = Field(default="127.0.0.1,::1", alias="TRUSTED_PROXIES")
+    frontend_url: str = Field(default="http://localhost:3000", alias="FRONTEND_URL")
+    backend_url: str = Field(default="http://localhost:8000", alias="BACKEND_URL")
 
+    # Database & Redis
+    database_url: str = Field(..., min_length=1, alias="DATABASE_URL")
+    migration_database_url: str | None = Field(default=None, alias="MIGRATION_DATABASE_URL")
+    redis_url: str = Field(..., min_length=1, alias="REDIS_URL")
     db_pool_size: int = Field(default=5, ge=1, le=100, alias="DB_POOL_SIZE")
     db_max_overflow: int = Field(default=10, ge=0, le=100, alias="DB_MAX_OVERFLOW")
     health_check_timeout_seconds: float = Field(
@@ -57,11 +73,124 @@ class Settings(BaseSettings):
         alias="HEALTH_CHECK_TIMEOUT_SECONDS",
     )
 
+    # Authentication & JWT
+    jwt_secret_key: str = Field(
+        default="dev-only-insecure-secret-key-do-not-use-in-production-0001",
+        min_length=32,
+        alias="JWT_SECRET_KEY",
+    )
+    jwt_algorithm: Literal["HS256", "HS384", "HS512"] = Field(
+        default="HS256",
+        alias="JWT_ALGORITHM",
+    )
+    jwt_issuer: str = Field(default="nichepulse", alias="JWT_ISSUER")
+    jwt_audience: str = Field(default="nichepulse-web", alias="JWT_AUDIENCE")
+    access_token_expire_minutes: int = Field(
+        default=15, ge=1, le=120, alias="ACCESS_TOKEN_EXPIRE_MINUTES"
+    )
+    refresh_token_expire_days: int = Field(
+        default=14, ge=1, le=90, alias="REFRESH_TOKEN_EXPIRE_DAYS"
+    )
+    session_absolute_expire_days: int = Field(
+        default=30, ge=1, le=180, alias="SESSION_ABSOLUTE_EXPIRE_DAYS"
+    )
+
+    # Verification, Recovery & Invitations
+    email_verification_expire_hours: int = Field(
+        default=24, ge=1, le=168, alias="EMAIL_VERIFICATION_EXPIRE_HOURS"
+    )
+    password_reset_expire_minutes: int = Field(
+        default=30, ge=5, le=120, alias="PASSWORD_RESET_EXPIRE_MINUTES"
+    )
+    invitation_expire_hours: int = Field(default=72, ge=1, le=336, alias="INVITATION_EXPIRE_HOURS")
+
+    # Cookies & CSRF
+    auth_cookie_secure: bool = Field(default=False, alias="AUTH_COOKIE_SECURE")
+    auth_cookie_samesite: Literal["lax", "strict", "none"] = Field(
+        default="lax",
+        alias="AUTH_COOKIE_SAMESITE",
+    )
+    csrf_enabled: bool = Field(default=True, alias="CSRF_ENABLED")
+
+    # Email
+    email_provider: Literal["mailpit", "resend", "console"] = Field(
+        default="mailpit",
+        alias="EMAIL_PROVIDER",
+    )
+    smtp_host: str = Field(default="mailpit", alias="SMTP_HOST")
+    smtp_port: int = Field(default=1025, ge=1, le=65535, alias="SMTP_PORT")
+    email_from: str = Field(default="noreply@example.com", alias="EMAIL_FROM")
+    resend_api_key: str = Field(default="", alias="RESEND_API_KEY")
+
+    # OAuth (Google & GitHub)
+    google_client_id: str = Field(default="", alias="GOOGLE_CLIENT_ID")
+    google_client_secret: str = Field(default="", alias="GOOGLE_CLIENT_SECRET")
+    github_client_id: str = Field(default="", alias="GITHUB_CLIENT_ID")
+    github_client_secret: str = Field(default="", alias="GITHUB_CLIENT_SECRET")
+
+    # Rate Limiting
+    auth_rate_limit_enabled: bool = Field(default=True, alias="AUTH_RATE_LIMIT_ENABLED")
+    login_rate_limit_attempts: int = Field(
+        default=5, ge=1, le=1000, alias="LOGIN_RATE_LIMIT_ATTEMPTS"
+    )
+    login_rate_limit_window_seconds: int = Field(
+        default=900, ge=1, le=86400, alias="LOGIN_RATE_LIMIT_WINDOW_SECONDS"
+    )
+    register_rate_limit_attempts: int = Field(
+        default=5, ge=1, le=1000, alias="REGISTER_RATE_LIMIT_ATTEMPTS"
+    )
+    register_rate_limit_window_seconds: int = Field(
+        default=900, ge=1, le=86400, alias="REGISTER_RATE_LIMIT_WINDOW_SECONDS"
+    )
+    password_reset_rate_limit_attempts: int = Field(
+        default=5, ge=1, le=1000, alias="PASSWORD_RESET_RATE_LIMIT_ATTEMPTS"
+    )
+    password_reset_rate_limit_window_seconds: int = Field(
+        default=900, ge=1, le=86400, alias="PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS"
+    )
+    resend_verification_rate_limit_attempts: int = Field(
+        default=3, ge=1, le=1000, alias="RESEND_VERIFICATION_RATE_LIMIT_ATTEMPTS"
+    )
+    resend_verification_rate_limit_window_seconds: int = Field(
+        default=900, ge=1, le=86400, alias="RESEND_VERIFICATION_RATE_LIMIT_WINDOW_SECONDS"
+    )
+    refresh_rate_limit_attempts: int = Field(
+        default=30, ge=1, le=1000, alias="REFRESH_RATE_LIMIT_ATTEMPTS"
+    )
+    refresh_rate_limit_window_seconds: int = Field(
+        default=300, ge=1, le=86400, alias="REFRESH_RATE_LIMIT_WINDOW_SECONDS"
+    )
+    invitation_rate_limit_attempts: int = Field(
+        default=20, ge=1, le=1000, alias="INVITATION_RATE_LIMIT_ATTEMPTS"
+    )
+    invitation_rate_limit_window_seconds: int = Field(
+        default=900, ge=1, le=86400, alias="INVITATION_RATE_LIMIT_WINDOW_SECONDS"
+    )
+    rate_limit_fail_closed_in_prod: bool = Field(
+        default=True, alias="RATE_LIMIT_FAIL_CLOSED_IN_PROD"
+    )
+
+    # Workspaces
+    max_workspaces_per_user: int = Field(default=5, ge=1, le=100, alias="MAX_WORKSPACES_PER_USER")
+
+    # Logging
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
+        default="INFO",
+        alias="LOG_LEVEL",
+    )
+
     @field_validator("log_level", mode="before")
     @classmethod
     def normalize_log_level(cls, value: str) -> str:
         if isinstance(value, str):
             return value.upper()
+        return value
+
+    @field_validator("auth_cookie_samesite", mode="before")
+    @classmethod
+    def normalize_samesite(cls, value: str) -> str:
+        if isinstance(value, str):
+            return value.lower()
         return value
 
     @field_validator("database_url")
@@ -78,9 +207,43 @@ class Settings(BaseSettings):
             raise ValueError("REDIS_URL must start with redis:// or rediss://.")
         return value
 
+    @model_validator(mode="after")
+    def validate_production_security(self) -> "Settings":
+        if self.app_env == "production":
+            if self.jwt_secret_key.strip().lower() in _PLACEHOLDER_SECRETS or (
+                "dev-only" in self.jwt_secret_key.lower()
+            ):
+                raise ValueError("JWT_SECRET_KEY must be a high-entropy secret in production.")
+            if not self.auth_cookie_secure:
+                raise ValueError("AUTH_COOKIE_SECURE must be true in production.")
+            if "*" in self.allowed_origins_list or "*" in self.cors_origins_list:
+                raise ValueError(
+                    "Wildcard CORS/Allowed origins are forbidden with credentialed cookies."
+                )
+        if self.session_absolute_expire_days < self.refresh_token_expire_days:
+            raise ValueError("SESSION_ABSOLUTE_EXPIRE_DAYS must be >= REFRESH_TOKEN_EXPIRE_DAYS.")
+        return self
+
     @property
     def cors_origins_list(self) -> list[str]:
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        raw = self.allowed_origins or self.cors_origins
+        return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+
+    @property
+    def allowed_origins_list(self) -> list[str]:
+        return [
+            origin.strip().rstrip("/")
+            for origin in self.allowed_origins.split(",")
+            if origin.strip()
+        ]
+
+    @property
+    def trusted_proxies_set(self) -> frozenset[str]:
+        return frozenset(p.strip() for p in self.trusted_proxies.split(",") if p.strip())
+
+    @property
+    def effective_migration_database_url(self) -> str:
+        return self.migration_database_url or self.database_url
 
     @property
     def is_production(self) -> bool:

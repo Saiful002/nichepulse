@@ -45,6 +45,7 @@ def test_app(test_settings: Settings, monkeypatch: pytest.MonkeyPatch) -> FastAP
     monkeypatch.setenv("DATABASE_URL", test_settings.database_url)
     monkeypatch.setenv("REDIS_URL", test_settings.redis_url)
     monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setenv("AUTH_RATE_LIMIT_ENABLED", "false")
     get_settings.cache_clear()
     dispose_engine()
     return create_app(test_settings)

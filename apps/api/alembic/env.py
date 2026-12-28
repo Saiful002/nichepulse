@@ -13,6 +13,7 @@ if str(API_ROOT) not in sys.path:
 
 from app.core.config import get_settings  # noqa: E402
 from app.db.base import Base  # noqa: E402
+import app.models  # noqa: E402, F401
 
 config = context.config
 
@@ -23,8 +24,8 @@ target_metadata = Base.metadata
 
 
 def get_database_url() -> str:
-    """Resolve DATABASE_URL from centralized application settings."""
-    return get_settings().database_url
+    """Resolve migration database URL from centralized application settings."""
+    return get_settings().effective_migration_database_url
 
 
 def run_migrations_offline() -> None:

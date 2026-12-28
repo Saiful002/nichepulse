@@ -4,25 +4,33 @@ All runtime configuration is supplied via environment variables (or a local `.en
 
 | Variable | Purpose | Required | Default / Example |
 | --- | --- | --- | --- |
-| `APP_NAME` | Application display name returned by health endpoints and OpenAPI docs | Optional | `NichePulse` |
-| `APP_ENV` | Runtime environment (`development`, `staging`, `production`, `test`) | Optional | `development` |
-| `APP_VERSION` | Semantic version exposed by `/api/v1/health` and OpenAPI | Optional | `0.1.0` |
-| `API_HOST` | Bind host for Uvicorn | Optional | `0.0.0.0` |
-| `API_PORT` | Bind port for Uvicorn (`1`–`65535`) | Optional | `8000` |
-| `CORS_ORIGINS` | Comma-separated allowed browser origins for CORS | Optional | `http://localhost:3000,http://127.0.0.1:3000` |
-| `POSTGRES_DB` | PostgreSQL database name used by Docker Compose | Required (Docker) | `nichepulse` |
-| `POSTGRES_USER` | PostgreSQL username used by Docker Compose | Required (Docker) | `nichepulse_user` |
-| `POSTGRES_PASSWORD` | PostgreSQL password used by Docker Compose | Required (Docker) | `CHANGE_ME` |
-| `DATABASE_URL` | SQLAlchemy 2.x + Psycopg 3 database connection URI | **Required** | `postgresql+psycopg://nichepulse_user:CHANGE_ME@postgres:5432/nichepulse` |
-| `REDIS_URL` | Redis connection URI (`redis://` or `rediss://`) | **Required** | `redis://redis:6379/0` |
-| `NEXT_PUBLIC_API_URL` | Public FastAPI base URL used by the Next.js browser client | Optional | `http://localhost:8000` |
-| `LOG_LEVEL` | Structured log verbosity (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`) | Optional | `INFO` |
-| `DB_POOL_SIZE` | SQLAlchemy connection pool size | Optional | `5` |
-| `DB_MAX_OVERFLOW` | SQLAlchemy max overflow connections | Optional | `10` |
-| `HEALTH_CHECK_TIMEOUT_SECONDS` | Timeout in seconds for readiness dependency probes | Optional | `2.0` |
-
-## Security Notes
-
-- Never commit `.env` or real credentials to version control.
-- Never place backend secrets in `NEXT_PUBLIC_*` variables; they are embedded in client-side JavaScript bundles.
-- Rotate credentials immediately if accidentally exposed.
+| `APP_NAME` | Application display name | Optional | `NichePulse` |
+| `APP_ENV` | `development`, `staging`, `production`, or `test` | Optional | `development` |
+| `APP_VERSION` | Semantic API version | Optional | `0.2.0` |
+| `API_HOST` / `API_PORT` | Uvicorn bind address and port | Optional | `0.0.0.0` / `8000` |
+| `ALLOWED_ORIGINS` | Comma-separated allowed browser origins (no `*` in prod) | Optional | `http://localhost:3000,http://127.0.0.1:3000` |
+| `TRUSTED_PROXIES` | Comma-separated proxy IPs trusted for `X-Forwarded-For` | Optional | `127.0.0.1,::1` |
+| `FRONTEND_URL` / `BACKEND_URL` | Base URLs for email links and API | Optional | `http://localhost:3000` / `http://localhost:8000` |
+| `NEXT_PUBLIC_API_URL` | Public API URL for Next.js client/rewrites | Optional | `http://localhost:8000` |
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | Migration-owner PostgreSQL credentials | Required (Docker) | `nichepulse` / `nichepulse_user` / `CHANGE_ME` |
+| `POSTGRES_APP_USER` / `POSTGRES_APP_PASSWORD` | Restricted non-superuser RLS runtime credentials | Required | `nichepulse_app` / `CHANGE_ME_APP` |
+| `DATABASE_URL` | Runtime SQLAlchemy URL (`nichepulse_app` role) | **Required** | `postgresql+psycopg://nichepulse_app:CHANGE_ME_APP@postgres:5432/nichepulse` |
+| `MIGRATION_DATABASE_URL` | Alembic DDL URL (`nichepulse_user` owner role) | Required (Prod/RLS) | `postgresql+psycopg://nichepulse_user:CHANGE_ME@postgres:5432/nichepulse` |
+| `REDIS_URL` | Redis connection URI | **Required** | `redis://redis:6379/0` |
+| `JWT_SECRET_KEY` | High-entropy >=32 char signing secret (rejected if placeholder in prod) | **Required (Prod)** | `CHANGE_ME_...` |
+| `JWT_ALGORITHM` / `JWT_ISSUER` / `JWT_AUDIENCE` | JWT verification parameters | Optional | `HS256` / `nichepulse` / `nichepulse-web` |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Short-lived access JWT TTL | Optional | `15` |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | Rotating refresh token TTL | Optional | `14` |
+| `SESSION_ABSOLUTE_EXPIRE_DAYS` | Hard upper bound on a refresh token family | Optional | `30` |
+| `EMAIL_VERIFICATION_EXPIRE_HOURS` | Verification token TTL | Optional | `24` |
+| `PASSWORD_RESET_EXPIRE_MINUTES` | Reset token TTL | Optional | `30` |
+| `INVITATION_EXPIRE_HOURS` | Workspace invitation TTL | Optional | `72` |
+| `AUTH_COOKIE_SECURE` / `AUTH_COOKIE_SAMESITE` | Auth cookie security flags (`true` enforced in prod) | Optional | `false` / `lax` |
+| `CSRF_ENABLED` | Enforce Origin + double-submit CSRF validation | Optional | `true` |
+| `EMAIL_PROVIDER` | `mailpit`, `resend`, or `console` | Optional | `mailpit` |
+| `SMTP_HOST` / `SMTP_PORT` / `EMAIL_FROM` | Local Mailpit SMTP settings & sender address | Optional | `mailpit` / `1025` / `noreply@example.com` |
+| `RESEND_API_KEY` | Production Resend API key | Required for `resend` | *(empty in dev)* |
+| `AUTH_RATE_LIMIT_ENABLED` | Toggle Redis rate limiting | Optional | `true` |
+| `LOGIN_RATE_LIMIT_ATTEMPTS` / `_WINDOW_SECONDS` | Login rate-limit budget (and similar vars for register/reset/resend/refresh/invite) | Optional | `5` / `900` |
+| `MAX_WORKSPACES_PER_USER` | Maximum active organizations owned per user | Optional | `5` |
+| `LOG_LEVEL` | Structured JSON log level | Optional | `INFO` |

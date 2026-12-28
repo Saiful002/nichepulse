@@ -57,6 +57,67 @@ class NotFoundException(AppException):
         )
 
 
+class UnauthorizedException(AppException):
+    """Raised when authentication is missing, invalid, or expired."""
+
+    def __init__(
+        self,
+        message: str = "Authentication required.",
+        code: str = "unauthorized",
+    ) -> None:
+        super().__init__(
+            message=message,
+            code=code,
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        )
+
+
+class ForbiddenException(AppException):
+    """Raised when an authenticated actor lacks permission for the resource."""
+
+    def __init__(
+        self,
+        message: str = "You do not have permission to perform this action.",
+        code: str = "forbidden",
+    ) -> None:
+        super().__init__(
+            message=message,
+            code=code,
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+
+class ConflictException(AppException):
+    """Raised when an operation conflicts with existing resource state."""
+
+    def __init__(
+        self,
+        message: str = "Resource conflict.",
+        code: str = "conflict",
+    ) -> None:
+        super().__init__(
+            message=message,
+            code=code,
+            status_code=status.HTTP_409_CONFLICT,
+        )
+
+
+class TooManyRequestsException(AppException):
+    """Raised when a rate limit threshold is exceeded."""
+
+    def __init__(
+        self,
+        message: str = "Too many requests. Please try again later.",
+        retry_after: int | None = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            code="rate_limit_exceeded",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+        self.retry_after = retry_after
+
+
 class ServiceUnavailableException(AppException):
     """Raised when a required backing service is unavailable."""
 
@@ -96,8 +157,13 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def app_exception_handler(request: Request, exc: AppException) -> JSONResponse:
         request_id = _get_request_id(request)
         logger.warning("Application exception [%s]: %s", exc.code, exc.message)
+        headers: dict[str, str] = {}
+        retry_after = getattr(exc, "retry_after", None)
+        if retry_after is not None:
+            headers["Retry-After"] = str(retry_after)
         return JSONResponse(
             status_code=exc.status_code,
+            headers=headers,
             content=_error_payload(
                 code=exc.code,
                 message=exc.message,
