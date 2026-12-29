@@ -6,11 +6,11 @@ SignalIntel helps businesses discover competitors, understand market movements, 
 
 *(Previously branded as NichePulse.)*
 
-> **Current Status:** Milestone 01 (Foundation), Milestone 02 (Auth, Multi-Tenancy, RLS + OAuth), Milestone 03 (Business Config, Brands, Competitors & Source Governance), Milestone 03 Extension (AI Competitor Discovery with Google Gemini), and **Milestone 04 (Data Collection & Change Intelligence Engine)** implemented. Weekly report generation and subscription billing belong to Milestones 05–08.
+> **Current Status:** Milestone 01 (Foundation), Milestone 02 (Auth, Multi-Tenancy, RLS + OAuth), Milestone 03 (Business Config, Brands, Competitors & Source Governance), Milestone 03 Extension (AI Competitor Discovery with Google Gemini), Milestone 04 (Data Collection & Change Intelligence Engine), and **Milestone 05 (AI-Powered Market Intelligence & Insights Engine)** implemented. Weekly report distribution and subscription billing belong to Milestones 06–08.
 
 ---
 
-## Implemented Capabilities (Milestones 01–03 + M03 Extension)
+## Implemented Capabilities (Milestones 01–05)
 
 - **Foundation (M01):** Modular FastAPI monolith, Pydantic v2 settings, structured JSON logging, Request ID tracing, Docker Compose (`api`, `worker`, `web`, `postgres`, `redis`, `mailpit`).
 - **Authentication & Sessions (M02 + OAuth):** Argon2id password hashing (15+ char passphrases), short-lived JWT access cookies (`HttpOnly`), rotating opaque refresh tokens with family replay detection, Google & GitHub OAuth 2.0, email verification, password reset & change, session list & revocation.
@@ -18,6 +18,7 @@ SignalIntel helps businesses discover competitors, understand market movements, 
 - **Business Configuration & Governance (M03):** Hierarchical Industry taxonomy, shared canonical Global Brand Directory with duplicate detection & transactional merge, workspace Business Profiles & Own Brands, Multi-Market configs, Competitor tracking with private notes & workspace limits, Governance-gated Data Sources & versioned fail-closed Source Policies, Monitoring Preferences & per-competitor overrides, Review Request queue, server-derived Onboarding Progress, and versioned `CollectionConfigurationContract` for Milestone 04.
 - **AI Competitor Discovery Engine (M03 Extension):** Google Gemini (`google-genai` SDK) + Google Search grounding, SSRF-hardened bounded website analyzer with 168h tenant-isolated cache, deterministic 6-dimension relevance scoring (0–100, threshold 75) & evidence quality gate, strict transactional competitor capacity limits (`<= 10` total, `<= 5` AI-discovered), durable Redis-backed background worker, and full Next.js discovery modal, progress tracker, results, and relevance breakdown UI.
 - **Data Collection & Change Intelligence Engine (M04):** Governance-enforced manual & scheduled data collection (`collection-worker` + `collection-scheduler`), modular adapters (`WebsiteAdapter`, `SitemapAdapter`, `StructuredDataAdapter`, `EcommerceAdapter`), conditional HTTP (`ETag`/`Last-Modified`), immutable `RawObservation`, unified product/service normalization & `Decimal` price history, deterministic SHA-256 hashing & deduplicated 11-event change detection, Gemini change interpretation (skipped on unchanged content), and `/dashboard/collection` UI with SVG price history charts.
+- **AI-Powered Market Intelligence & Insights Engine (M05):** Failure-isolated intelligence orchestrator over verified M04 observations (`intelligence-worker`), 10 specialized analytical dimensions (Market Trends, Pricing, Product Launches, Customer Sentiment & Complaints, Deterministic 0–100 Product Opportunities, Advertising, Suppliers, Competitor Strategy, and Strategic Recommendations), Google Gemini semantic interpretation with `<UNTRUSTED_EVIDENCE_DATA>` prompt-injection guardrails and hallucination ID filtering, 7 RLS-protected PostgreSQL tables (`0011`–`0012`), 22 REST API endpoints, and `/dashboard/intelligence` + insight evidence detail UI.
 - **Defense in Depth:** PostgreSQL Row-Level Security (`ENABLE` + `FORCE`) across all tenant-owned tables with restricted non-superuser `nichepulse_app` role, double-submit CSRF + Origin validation, security headers, Redis rate limiting, SSRF-safe URL normalization, and sanitized audit logs.
 - **Frontend (JavaScript Only):** Next.js 15 App Router + Tailwind CSS auth flows, business onboarding wizard, protected dashboard, business profile, brand directory, competitor & data source management, market & monitoring settings, and platform-admin governance UI.
 
@@ -76,3 +77,7 @@ cd apps\api
 - [Milestone 04 Data Collection Architecture & Diagrams](docs/milestone-04-data-collection-architecture.md)
 - [Milestone 04 Data Collection API Reference](docs/milestone-04-data-collection-api.md)
 - [Milestone 04 Completion Report](docs/milestone-04-completion-report.md)
+- [Milestone 05 Market Intelligence Architecture & Diagrams](docs/milestone-05-intelligence-architecture.md)
+- [Milestone 05 Market Intelligence API Reference](docs/milestone-05-intelligence-api.md)
+- [Milestone 05 Gemini Prompt Catalog](docs/milestone-05-gemini-prompts.md)
+- [Milestone 05 Completion Report](docs/milestone-05-completion-report.md)

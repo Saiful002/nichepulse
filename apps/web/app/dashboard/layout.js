@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
+  Brain,
   Briefcase,
   Building2,
   Database,
@@ -35,6 +36,7 @@ const PRIMARY_NAV = [
   { href: "/dashboard/competitors", label: "Competitors", icon: Target },
   { href: "/dashboard/data-sources", label: "Data Sources", icon: Database },
   { href: "/dashboard/collection", label: "Collection & Intel", icon: Activity },
+  { href: "/dashboard/intelligence", label: "Intelligence", icon: Brain },
 ];
 
 const SETTINGS_NAV = [

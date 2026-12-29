@@ -9,6 +9,7 @@ from app.api.v1.endpoints.collection import router as collection_router
 from app.api.v1.endpoints.competitors import router as competitors_router
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.industries_brands import router as industries_brands_router
+from app.api.v1.endpoints.intelligence import router as intelligence_router
 from app.api.v1.endpoints.invitations import router as invitations_router
 from app.api.v1.endpoints.members import router as members_router
 from app.api.v1.endpoints.oauth import router as oauth_router
@@ -28,5 +29,6 @@ api_router.include_router(industries_brands_router)
 api_router.include_router(business_config_router)
 api_router.include_router(competitors_router)
 api_router.include_router(collection_router)
+api_router.include_router(intelligence_router)
 api_router.include_router(sources_monitoring_router)
 api_router.include_router(admin_m03_router)

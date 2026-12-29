@@ -94,6 +94,7 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       GEMINI_SEARCH_GROUNDING_ENABLED: ${GEMINI_SEARCH_GROUNDING_ENABLED:-true}
       COMPETITOR_DISCOVERY_ENABLED: ${COMPETITOR_DISCOVERY_ENABLED:-true}
+      INTELLIGENCE_ENGINE_ENABLED: ${INTELLIGENCE_ENGINE_ENABLED:-true}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
       - "8000:8000"
@@ -129,6 +130,7 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       GEMINI_SEARCH_GROUNDING_ENABLED: ${GEMINI_SEARCH_GROUNDING_ENABLED:-true}
       COMPETITOR_DISCOVERY_ENABLED: ${COMPETITOR_DISCOVERY_ENABLED:-true}
+      INTELLIGENCE_ENGINE_ENABLED: ${INTELLIGENCE_ENGINE_ENABLED:-true}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
       postgres:
@@ -180,6 +182,32 @@ services:
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       COLLECTION_ENGINE_ENABLED: ${COLLECTION_ENGINE_ENABLED:-true}
       COLLECTION_SCHEDULER_INTERVAL_SECONDS: ${COLLECTION_SCHEDULER_INTERVAL_SECONDS:-300}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - signalintel_net
+
+  intelligence-worker:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: signalintel-intelligence-worker
+    restart: unless-stopped
+    command: ["python", "-m", "app.workers.intelligence_worker"]
+    env_file:
+      - .env
+    environment:
+      APP_NAME: ${APP_NAME:-SignalIntel}
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      INTELLIGENCE_ENGINE_ENABLED: ${INTELLIGENCE_ENGINE_ENABLED:-true}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
       postgres:

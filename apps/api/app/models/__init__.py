@@ -29,6 +29,15 @@ from app.models.data_source import (
     SourceSubscription,
 )
 from app.models.industry import Industry
+from app.models.intelligence import (
+    InsightEvidence,
+    IntelligenceInsight,
+    IntelligenceRun,
+    MarketTrend,
+    ProductOpportunity,
+    SentimentAnalysis,
+    StrategicRecommendation,
+)
 from app.models.invitation import OrganizationInvitation
 from app.models.membership import OrganizationMember
 from app.models.monitoring import (
@@ -64,7 +73,11 @@ __all__ = [
     "DetectedChange",
     "EmailVerificationToken",
     "Industry",
+    "InsightEvidence",
     "IntelligenceCategory",
+    "IntelligenceInsight",
+    "IntelligenceRun",
+    "MarketTrend",
     "MonitoringPreference",
     "NormalizedProduct",
     "OAuthAccount",
@@ -76,11 +89,14 @@ __all__ = [
     "OrganizationMarket",
     "PasswordResetToken",
     "PriceSnapshot",
+    "ProductOpportunity",
     "ProductSnapshot",
     "ProductVariant",
     "RawObservation",
     "ReviewRequest",
+    "SentimentAnalysis",
     "SourcePolicy",
     "SourceSubscription",
+    "StrategicRecommendation",
     "User",
 ]

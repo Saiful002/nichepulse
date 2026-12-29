@@ -295,6 +295,33 @@ class Settings(BaseSettings):
         default=True, alias="COLLECTION_GEMINI_ENRICHMENT_ENABLED"
     )
 
+    # AI Market Intelligence & Insights Engine (Milestone 05)
+    intelligence_engine_enabled: bool = Field(default=True, alias="INTELLIGENCE_ENGINE_ENABLED")
+    intelligence_max_concurrent_jobs: int = Field(
+        default=2, ge=1, le=20, alias="INTELLIGENCE_MAX_CONCURRENT_JOBS"
+    )
+    intelligence_max_observations_per_run: int = Field(
+        default=500, ge=10, le=5000, alias="INTELLIGENCE_MAX_OBSERVATIONS_PER_RUN"
+    )
+    intelligence_max_gemini_requests_per_run: int = Field(
+        default=30, ge=1, le=200, alias="INTELLIGENCE_MAX_GEMINI_REQUESTS_PER_RUN"
+    )
+    intelligence_max_runtime_seconds: int = Field(
+        default=900, ge=60, le=3600, alias="INTELLIGENCE_MAX_RUNTIME_SECONDS"
+    )
+    intelligence_default_analysis_period_days: int = Field(
+        default=30, ge=1, le=365, alias="INTELLIGENCE_DEFAULT_ANALYSIS_PERIOD_DAYS"
+    )
+    intelligence_min_review_sample_size: int = Field(
+        default=10, ge=1, le=500, alias="INTELLIGENCE_MIN_REVIEW_SAMPLE_SIZE"
+    )
+    intelligence_min_trend_observations: int = Field(
+        default=5, ge=1, le=100, alias="INTELLIGENCE_MIN_TREND_OBSERVATIONS"
+    )
+    intelligence_cache_ttl_hours: int = Field(
+        default=24, ge=1, le=168, alias="INTELLIGENCE_CACHE_TTL_HOURS"
+    )
+
     # Logging
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
         default="INFO",
