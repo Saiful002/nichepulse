@@ -20,6 +20,7 @@ from app.adapters.base import check_robots_allowed
 from app.api.dependencies.tenant import TenantContext
 from app.core.config import Settings
 from app.core.exceptions import BadRequestException, ConflictException, NotFoundException
+from app.db.tenant_context import set_tenant_context
 from app.models.brand import Brand
 from app.models.business_profile import OrganizationMarket
 from app.models.competitor import Competitor
@@ -601,6 +602,12 @@ def cancel_collection_job(
 # --- Worker Pipeline Executor (M04.39 - M04.42) ---
 
 
+def _commit_with_rls(db: Session, org_id: uuid.UUID, user_id: uuid.UUID | None) -> None:
+    """Commit the current transaction and re-bind transaction-local PostgreSQL RLS context."""
+    db.commit()
+    set_tenant_context(db, organization_id=org_id, user_id=user_id)
+
+
 def _advance_collection_stage(db: Session, job: CollectionJob, stage: str) -> bool:
     db.refresh(job)
     if job.status == "cancelled":
@@ -608,7 +615,7 @@ def _advance_collection_stage(db: Session, job: CollectionJob, stage: str) -> bo
     job.current_stage = stage
     job.progress_percentage = COLLECTION_STAGE_PROGRESS.get(stage, job.progress_percentage)
     job.updated_at = datetime.now(UTC)
-    db.commit()
+    _commit_with_rls(db, job.organization_id, job.requested_by_user_id)
     return True
 
 
@@ -640,7 +647,7 @@ def execute_collection_job(
         organization_id=job.organization_id,
         resource_id=job.id,
     )
-    db.commit()
+    _commit_with_rls(db, job.organization_id, job.requested_by_user_id)
 
     try:
         # Stage 1: Re-verify source governance right before retrieval
@@ -666,7 +673,7 @@ def execute_collection_job(
             skip_ssrf_dns=skip_ssrf_dns,
         )
         job.pages_discovered = len(resources)
-        db.commit()
+        _commit_with_rls(db, job.organization_id, job.requested_by_user_id)
 
         # Stage 3 & 4: Conditional HTTP retrieval, extraction, normalization & change detection
         if not _advance_collection_stage(db, job, "collecting_resources"):
@@ -689,7 +696,7 @@ def execute_collection_job(
                 skip_ssrf_dns=skip_ssrf_dns,
             ):
                 job.failed_resources += 1
-                db.commit()
+                _commit_with_rls(db, job.organization_id, job.requested_by_user_id)
                 continue
 
             # Look up last ETag / Last-Modified for conditional HTTP GET
@@ -733,11 +740,11 @@ def execute_collection_job(
                 job.pages_processed += 1
                 job.observations_created += 1
                 job.changes_detected += len(changes)
-                db.commit()
+                _commit_with_rls(db, job.organization_id, job.requested_by_user_id)
             except WebsiteRetrievalError as exc:
                 job.failed_resources += 1
                 job.pages_processed += 1
-                db.commit()
+                _commit_with_rls(db, job.organization_id, job.requested_by_user_id)
                 logger.info("Resource %s skipped (%s)", res.url, exc.code)
                 continue
 
@@ -756,7 +763,7 @@ def execute_collection_job(
             )
             all_changes.extend(removed)
             job.changes_detected += len(removed)
-            db.commit()
+            _commit_with_rls(db, job.organization_id, job.requested_by_user_id)
 
         # Stage 5: Gemini intelligence enrichment ONLY for newly detected changes
         if not _advance_collection_stage(db, job, "enriching_intelligence"):
@@ -765,7 +772,7 @@ def execute_collection_job(
             enrich_detected_changes_with_gemini(
                 db, changes=all_changes, settings=settings, gemini=gemini
             )
-            db.commit()
+            _commit_with_rls(db, job.organization_id, job.requested_by_user_id)
 
         # Stage 6: Finalize
         job.current_stage = "finalizing"
