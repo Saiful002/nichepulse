@@ -212,7 +212,7 @@ class Settings(BaseSettings):
 
     # Gemini AI & Automatic Competitor Discovery (M03 Extension)
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
-    gemini_model: str = Field(default="gemini-2.5-flash", alias="GEMINI_MODEL")
+    gemini_model: str = Field(default="gemini-3.5-flash-lite", alias="GEMINI_MODEL")
     gemini_request_timeout_seconds: int = Field(
         default=90, ge=5, le=300, alias="GEMINI_REQUEST_TIMEOUT_SECONDS"
     )
