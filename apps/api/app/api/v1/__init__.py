@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.api.v1.endpoints.admin_m03 import router as admin_m03_router
 from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.business_config import router as business_config_router
+from app.api.v1.endpoints.collection import router as collection_router
 from app.api.v1.endpoints.competitors import router as competitors_router
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.industries_brands import router as industries_brands_router
@@ -26,5 +27,6 @@ api_router.include_router(invitations_router)
 api_router.include_router(industries_brands_router)
 api_router.include_router(business_config_router)
 api_router.include_router(competitors_router)
+api_router.include_router(collection_router)
 api_router.include_router(sources_monitoring_router)
 api_router.include_router(admin_m03_router)

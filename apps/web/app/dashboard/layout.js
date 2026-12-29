@@ -34,6 +34,7 @@ const PRIMARY_NAV = [
   { href: "/dashboard/brands", label: "Own Brands", icon: Tag },
   { href: "/dashboard/competitors", label: "Competitors", icon: Target },
   { href: "/dashboard/data-sources", label: "Data Sources", icon: Database },
+  { href: "/dashboard/collection", label: "Collection & Intel", icon: Activity },
 ];
 
 const SETTINGS_NAV = [

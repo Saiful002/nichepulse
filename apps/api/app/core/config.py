@@ -261,6 +261,40 @@ class Settings(BaseSettings):
         default=2097152, ge=65536, le=10485760, alias="WEBSITE_ANALYSIS_MAX_RESPONSE_BYTES"
     )
 
+    # Data Collection & Intelligence Engine (Milestone 04)
+    collection_engine_enabled: bool = Field(default=True, alias="COLLECTION_ENGINE_ENABLED")
+    collection_default_frequency: Literal["daily", "weekly", "manual"] = Field(
+        default="daily", alias="COLLECTION_DEFAULT_FREQUENCY"
+    )
+    collection_max_concurrent_jobs: int = Field(
+        default=5, ge=1, le=50, alias="COLLECTION_MAX_CONCURRENT_JOBS"
+    )
+    collection_request_timeout_seconds: int = Field(
+        default=30, ge=3, le=120, alias="COLLECTION_REQUEST_TIMEOUT_SECONDS"
+    )
+    collection_max_retries: int = Field(default=3, ge=0, le=10, alias="COLLECTION_MAX_RETRIES")
+    collection_retry_backoff_seconds: int = Field(
+        default=60, ge=5, le=3600, alias="COLLECTION_RETRY_BACKOFF_SECONDS"
+    )
+    collection_max_pages_per_source: int = Field(
+        default=50, ge=1, le=200, alias="COLLECTION_MAX_PAGES_PER_SOURCE"
+    )
+    collection_domain_min_interval_seconds: float = Field(
+        default=1.0, ge=0.0, le=60.0, alias="COLLECTION_DOMAIN_MIN_INTERVAL_SECONDS"
+    )
+    collection_disappearance_threshold: int = Field(
+        default=2, ge=1, le=10, alias="COLLECTION_DISAPPEARANCE_THRESHOLD"
+    )
+    raw_observation_retention_days: int = Field(
+        default=90, ge=7, le=730, alias="RAW_OBSERVATION_RETENTION_DAYS"
+    )
+    collection_scheduler_interval_seconds: int = Field(
+        default=300, ge=30, le=86400, alias="COLLECTION_SCHEDULER_INTERVAL_SECONDS"
+    )
+    collection_gemini_enrichment_enabled: bool = Field(
+        default=True, alias="COLLECTION_GEMINI_ENRICHMENT_ENABLED"
+    )
+
     # Logging
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
         default="INFO",
