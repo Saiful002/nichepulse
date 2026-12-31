@@ -1,9 +1,10 @@
 """Provider-independent transactional email service (Mailpit / Resend / Console)."""
 
+import base64
 import html
 import logging
 import smtplib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from email.message import EmailMessage
 
 import httpx
@@ -27,6 +28,7 @@ class CapturedEmail:
     subject: str
     text_body: str
     html_body: str
+    attachment_names: tuple[str, ...] = field(default_factory=tuple)
 
 
 class EmailService:
@@ -43,8 +45,10 @@ class EmailService:
         subject: str,
         text_body: str,
         html_body: str,
+        attachments: list[tuple[str, bytes, str]] | None = None,
     ) -> EmailDispatchResult:
         """Dispatch an email via the configured provider without failing silently."""
+        att_list = attachments or []
         if self.settings.app_env == "test" or self.settings.email_provider == "console":
             self.outbox.append(
                 CapturedEmail(
@@ -52,6 +56,7 @@ class EmailService:
                     subject=subject,
                     text_body=text_body,
                     html_body=html_body,
+                    attachment_names=tuple(a[0] for a in att_list),
                 )
             )
             logger.info("Email captured in local/test transport for subject=%s", subject)
@@ -63,6 +68,7 @@ class EmailService:
                 subject=subject,
                 text_body=text_body,
                 html_body=html_body,
+                attachments=att_list,
             )
 
         return self._send_via_smtp(
@@ -70,6 +76,7 @@ class EmailService:
             subject=subject,
             text_body=text_body,
             html_body=html_body,
+            attachments=att_list,
         )
 
     def _send_via_smtp(
@@ -79,6 +86,7 @@ class EmailService:
         subject: str,
         text_body: str,
         html_body: str,
+        attachments: list[tuple[str, bytes, str]] | None = None,
     ) -> EmailDispatchResult:
         provider = self.settings.email_provider
         host = self.settings.smtp_host
@@ -111,6 +119,14 @@ class EmailService:
         msg["To"] = to_email
         msg.set_content(text_body)
         msg.add_alternative(html_body, subtype="html")
+        for filename, content_bytes, mime_type in attachments or []:
+            maintype, _, subtype = mime_type.partition("/")
+            msg.add_attachment(
+                content_bytes,
+                maintype=maintype or "application",
+                subtype=subtype or "pdf",
+                filename=filename,
+            )
 
         try:
             if provider == "mailpit":
@@ -155,6 +171,7 @@ class EmailService:
         subject: str,
         text_body: str,
         html_body: str,
+        attachments: list[tuple[str, bytes, str]] | None = None,
     ) -> EmailDispatchResult:
         if not self.settings.resend_api_key:
             logger.error("RESEND_API_KEY is missing for resend email provider.")
@@ -164,20 +181,29 @@ class EmailService:
                 detail="Resend API key not configured.",
             )
         try:
+            body_json: dict[str, object] = {
+                "from": self.settings.email_from,
+                "to": [to_email],
+                "subject": subject,
+                "text": text_body,
+                "html": html_body,
+            }
+            if attachments:
+                body_json["attachments"] = [
+                    {
+                        "filename": fname,
+                        "content": base64.b64encode(data).decode("ascii"),
+                    }
+                    for fname, data, _mime in attachments
+                ]
             response = httpx.post(
                 "https://api.resend.com/emails",
                 headers={
                     "Authorization": f"Bearer {self.settings.resend_api_key}",
                     "Content-Type": "application/json",
                 },
-                json={
-                    "from": self.settings.email_from,
-                    "to": [to_email],
-                    "subject": subject,
-                    "text": text_body,
-                    "html": html_body,
-                },
-                timeout=10.0,
+                json=body_json,
+                timeout=15.0,
             )
             if response.status_code in (200, 201, 202):
                 data = response.json()

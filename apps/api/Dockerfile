@@ -17,7 +17,8 @@ COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
 
-RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
+RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser \
+    && mkdir -p /app/storage/reports && chown -R appuser:appgroup /app/storage
 USER appuser
 
 EXPOSE 8000

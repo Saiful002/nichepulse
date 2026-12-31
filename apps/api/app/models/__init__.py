@@ -48,6 +48,14 @@ from app.models.monitoring import (
 from app.models.oauth_account import OAuthAccount
 from app.models.organization import Organization
 from app.models.password_reset_token import PasswordResetToken
+from app.models.reporting import (
+    Report,
+    ReportDelivery,
+    ReportGenerationJob,
+    ReportRecipient,
+    ReportSchedule,
+    ReportTemplate,
+)
 from app.models.session import AuthSession
 from app.models.user import User
 from app.models.verification_token import EmailVerificationToken
@@ -93,6 +101,12 @@ __all__ = [
     "ProductSnapshot",
     "ProductVariant",
     "RawObservation",
+    "Report",
+    "ReportDelivery",
+    "ReportGenerationJob",
+    "ReportRecipient",
+    "ReportSchedule",
+    "ReportTemplate",
     "ReviewRequest",
     "SentimentAnalysis",
     "SourcePolicy",

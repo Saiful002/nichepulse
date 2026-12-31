@@ -322,6 +322,37 @@ class Settings(BaseSettings):
         default=24, ge=1, le=168, alias="INTELLIGENCE_CACHE_TTL_HOURS"
     )
 
+    # Automated Intelligence Reports & Delivery Engine (Milestone 06)
+    report_engine_enabled: bool = Field(default=True, alias="REPORT_ENGINE_ENABLED")
+    report_max_concurrent_jobs: int = Field(
+        default=3, ge=1, le=20, alias="REPORT_MAX_CONCURRENT_JOBS"
+    )
+    report_max_sections: int = Field(default=20, ge=1, le=50, alias="REPORT_MAX_SECTIONS")
+    report_max_pages: int = Field(default=100, ge=5, le=300, alias="REPORT_MAX_PAGES")
+    report_max_pdf_size_mb: int = Field(default=25, ge=1, le=100, alias="REPORT_MAX_PDF_SIZE_MB")
+    report_generation_timeout_seconds: int = Field(
+        default=600, ge=30, le=1800, alias="REPORT_GENERATION_TIMEOUT_SECONDS"
+    )
+    report_email_enabled: bool = Field(default=False, alias="REPORT_EMAIL_ENABLED")
+    report_email_max_retries: int = Field(default=3, ge=0, le=10, alias="REPORT_EMAIL_MAX_RETRIES")
+    report_email_retry_delay_seconds: int = Field(
+        default=300, ge=10, le=3600, alias="REPORT_EMAIL_RETRY_DELAY_SECONDS"
+    )
+    report_email_max_attachment_mb: int = Field(
+        default=10, ge=1, le=25, alias="REPORT_EMAIL_MAX_ATTACHMENT_MB"
+    )
+    report_retention_days: int = Field(default=365, ge=7, le=3650, alias="REPORT_RETENTION_DAYS")
+    report_signed_url_ttl_minutes: int = Field(
+        default=30, ge=5, le=1440, alias="REPORT_SIGNED_URL_TTL_MINUTES"
+    )
+    report_storage_root: str = Field(default="./storage/reports", alias="REPORT_STORAGE_ROOT")
+    report_scheduler_interval_seconds: int = Field(
+        default=60, ge=10, le=3600, alias="REPORT_SCHEDULER_INTERVAL_SECONDS"
+    )
+    default_workspace_plan: str = Field(
+        default="development_unlimited", alias="DEFAULT_WORKSPACE_PLAN"
+    )
+
     # Logging
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
         default="INFO",

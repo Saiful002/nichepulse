@@ -9,6 +9,7 @@ import {
   Briefcase,
   Building2,
   Database,
+  FileText,
   Globe,
   LayoutDashboard,
   Loader2,
@@ -37,6 +38,7 @@ const PRIMARY_NAV = [
   { href: "/dashboard/data-sources", label: "Data Sources", icon: Database },
   { href: "/dashboard/collection", label: "Collection & Intel", icon: Activity },
   { href: "/dashboard/intelligence", label: "Intelligence", icon: Brain },
+  { href: "/dashboard/reports", label: "Reports", icon: FileText },
 ];
 
 const SETTINGS_NAV = [

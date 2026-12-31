@@ -39,6 +39,7 @@ class Permission(StrEnum):
     INTELLIGENCE_READ = "intelligence.read"
     INTELLIGENCE_REVIEW = "intelligence.review"
     REPORTS_READ = "reports.read"
+    REPORTS_MANAGE = "reports.manage"
     BILLING_MANAGE = "billing.manage"
 
 
@@ -86,6 +87,7 @@ _ADMIN_WORKSPACE_PERMISSIONS: frozenset[Permission] = _READ_ONLY_WORKSPACE_PERMI
         Permission.MONITORING_UPDATE,
         Permission.ONBOARDING_MANAGE,
         Permission.INTELLIGENCE_REVIEW,
+        Permission.REPORTS_MANAGE,
     }
 )
 
@@ -93,7 +95,7 @@ ROLE_PERMISSIONS: dict[OrganizationRole, frozenset[Permission]] = {
     OrganizationRole.OWNER: frozenset(Permission),
     OrganizationRole.ADMIN: _ADMIN_WORKSPACE_PERMISSIONS,
     OrganizationRole.REVIEWER: _READ_ONLY_WORKSPACE_PERMISSIONS
-    | frozenset({Permission.INTELLIGENCE_REVIEW}),
+    | frozenset({Permission.INTELLIGENCE_REVIEW, Permission.REPORTS_MANAGE}),
     OrganizationRole.MEMBER: _READ_ONLY_WORKSPACE_PERMISSIONS,
 }
 

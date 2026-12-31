@@ -14,6 +14,7 @@ from app.api.v1.endpoints.invitations import router as invitations_router
 from app.api.v1.endpoints.members import router as members_router
 from app.api.v1.endpoints.oauth import router as oauth_router
 from app.api.v1.endpoints.organizations import router as organizations_router
+from app.api.v1.endpoints.reports import router as reports_router
 from app.api.v1.endpoints.sources_monitoring import router as sources_monitoring_router
 from app.api.v1.endpoints.users import router as users_router
 
@@ -30,5 +31,6 @@ api_router.include_router(business_config_router)
 api_router.include_router(competitors_router)
 api_router.include_router(collection_router)
 api_router.include_router(intelligence_router)
+api_router.include_router(reports_router)
 api_router.include_router(sources_monitoring_router)
 api_router.include_router(admin_m03_router)
