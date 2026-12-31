@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Download, History, Loader2 } from "lucide-react";
-import { apiFetch, getApiBaseUrl } from "../../../../lib/api-client";
+import { apiFetch, apiFetchRaw } from "../../../../lib/api-client";
 import { useWorkspace } from "../../../../contexts/workspace-context";
 
 export default function ReportPreviewPage() {
@@ -36,12 +36,10 @@ export default function ReportPreviewPage() {
         setVersions(verRes.versions || []);
 
         if (rep && (rep.report_status === "ready" || rep.report_status === "archived")) {
-          const base = getApiBaseUrl();
-          const htmlRes = await fetch(`${base}/api/v1/reports/${reportId}/preview`, {
-            credentials: "include",
-            headers: { "X-Organization-ID": orgId },
+          const htmlRes = await apiFetchRaw(`/api/v1/reports/${reportId}/preview`, {
+            organizationId: orgId,
           });
-          if (htmlRes.ok && active) {
+          if (active) {
             setPreviewHtml(await htmlRes.text());
           }
         }
@@ -59,21 +57,23 @@ export default function ReportPreviewPage() {
 
   async function handleDownload() {
     if (!report) return;
-    const base = getApiBaseUrl();
-    const res = await fetch(`${base}/api/v1/reports/${report.id}/download`, {
-      credentials: "include",
-      headers: { "X-Organization-ID": orgId },
-    });
-    if (!res.ok) return;
-    const blob = await res.blob();
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${report.report_title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-v${report.version_number}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
+    setError(null);
+    try {
+      const res = await apiFetchRaw(`/api/v1/reports/${report.id}/download`, {
+        organizationId: orgId,
+      });
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${report.report_title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-v${report.version_number}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   if (loading) {

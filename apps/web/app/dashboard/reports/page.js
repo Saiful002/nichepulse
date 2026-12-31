@@ -23,7 +23,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { apiFetch, getApiBaseUrl } from "../../../lib/api-client";
+import { apiFetch, apiFetchRaw } from "../../../lib/api-client";
 import { PERMISSIONS, hasPermission } from "../../../lib/permissions";
 import { useWorkspace } from "../../../contexts/workspace-context";
 
@@ -213,12 +213,9 @@ export default function ReportsDashboardPage() {
   async function handleDownloadPdf(report) {
     setError(null);
     try {
-      const base = getApiBaseUrl();
-      const res = await fetch(`${base}/api/v1/reports/${report.id}/download`, {
-        credentials: "include",
-        headers: { "X-Organization-ID": orgId },
+      const res = await apiFetchRaw(`/api/v1/reports/${report.id}/download`, {
+        organizationId: orgId,
       });
-      if (!res.ok) throw new Error("Failed to download PDF report.");
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
