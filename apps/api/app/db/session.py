@@ -1,25 +1,47 @@
-"""SQLAlchemy 2.x engine, session factory, and FastAPI dependency."""
+"""SQLAlchemy 2.x engine, serverless-safe pooling, and FastAPI session dependency."""
 
 from collections.abc import Generator
 from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 
 
-def _build_engine(database_url: str, pool_size: int, max_overflow: int) -> Engine:
-    connect_args: dict[str, object] = {}
+def _build_engine(settings: Settings) -> Engine:
+    database_url = settings.database_url
     engine_kwargs: dict[str, object] = {"pool_pre_ping": True}
 
     if database_url.startswith("sqlite"):
-        connect_args["check_same_thread"] = False
-        engine_kwargs["connect_args"] = connect_args
+        engine_kwargs["connect_args"] = {"check_same_thread": False}
     else:
-        engine_kwargs["pool_size"] = pool_size
-        engine_kwargs["max_overflow"] = max_overflow
-        engine_kwargs["connect_args"] = {"connect_timeout": 3}
+        connect_args: dict[str, object] = {
+            "connect_timeout": 5,
+            "options": f"-c statement_timeout={settings.db_statement_timeout_ms}",
+        }
+        engine_kwargs["connect_args"] = connect_args
+
+        if settings.db_use_null_pool:
+            # Recommended for Vercel Serverless + external PgBouncer / Neon pooled URLs
+            engine_kwargs["poolclass"] = NullPool
+        else:
+            # Bounded pool; tighter limits automatically applied on Vercel Functions
+            pool_size = (
+                min(settings.db_pool_size, 2)
+                if settings.vercel_runtime
+                else settings.db_pool_size
+            )
+            max_overflow = (
+                min(settings.db_max_overflow, 3)
+                if settings.vercel_runtime
+                else settings.db_max_overflow
+            )
+            engine_kwargs["pool_size"] = pool_size
+            engine_kwargs["max_overflow"] = max_overflow
+            engine_kwargs["pool_recycle"] = settings.db_pool_recycle_seconds
+            engine_kwargs["pool_timeout"] = settings.db_pool_timeout_seconds
 
     return create_engine(database_url, **engine_kwargs)
 
@@ -27,12 +49,7 @@ def _build_engine(database_url: str, pool_size: int, max_overflow: int) -> Engin
 @lru_cache(maxsize=1)
 def get_engine() -> Engine:
     """Create and cache the SQLAlchemy engine from application settings."""
-    settings = get_settings()
-    return _build_engine(
-        database_url=settings.database_url,
-        pool_size=settings.db_pool_size,
-        max_overflow=settings.db_max_overflow,
-    )
+    return _build_engine(get_settings())
 
 
 @lru_cache(maxsize=1)

@@ -91,3 +91,7 @@ cd apps\api
 - [Milestone 07 Billing & Admin API Reference](docs/milestone-07-billing-api.md)
 - [Milestone 07 Payment Provider Setup & Policies](docs/milestone-07-payment-provider-setup.md)
 - [Milestone 07 Completion Report](docs/milestone-07-completion-report.md)
+- [Milestone 08 Existing System Audit](docs/milestone-08-existing-system-audit.md)
+- [Milestone 08 Vercel Deployment Architecture](docs/milestone-08-deployment-architecture.md)
+- [Milestone 08 Production Checklist](docs/milestone-08-production-checklist.md)
+- [Milestone 08 Completion Report](docs/milestone-08-completion-report.md)

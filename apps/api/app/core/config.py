@@ -66,10 +66,26 @@ class Settings(BaseSettings):
 
     # Database & Redis
     database_url: str = Field(..., min_length=1, alias="DATABASE_URL")
+    database_direct_url: str | None = Field(default=None, alias="DATABASE_DIRECT_URL")
     migration_database_url: str | None = Field(default=None, alias="MIGRATION_DATABASE_URL")
     redis_url: str = Field(..., min_length=1, alias="REDIS_URL")
+    redis_socket_timeout_seconds: float = Field(
+        default=3.0, gt=0.1, le=30.0, alias="REDIS_SOCKET_TIMEOUT_SECONDS"
+    )
+    redis_key_prefix: str = Field(default="signalintel", alias="REDIS_KEY_PREFIX")
     db_pool_size: int = Field(default=5, ge=1, le=100, alias="DB_POOL_SIZE")
     db_max_overflow: int = Field(default=10, ge=0, le=100, alias="DB_MAX_OVERFLOW")
+    db_pool_recycle_seconds: int = Field(
+        default=300, ge=30, le=3600, alias="DB_POOL_RECYCLE_SECONDS"
+    )
+    db_pool_timeout_seconds: int = Field(
+        default=10, ge=1, le=60, alias="DB_POOL_TIMEOUT_SECONDS"
+    )
+    db_statement_timeout_ms: int = Field(
+        default=30000, ge=1000, le=300000, alias="DB_STATEMENT_TIMEOUT_MS"
+    )
+    db_use_null_pool: bool = Field(default=False, alias="DB_USE_NULL_POOL")
+    vercel_runtime: bool = Field(default=False, alias="VERCEL")
     health_check_timeout_seconds: float = Field(
         default=2.0,
         gt=0.1,
@@ -114,6 +130,7 @@ class Settings(BaseSettings):
         default="lax",
         alias="AUTH_COOKIE_SAMESITE",
     )
+    auth_cookie_domain: str | None = Field(default=None, alias="AUTH_COOKIE_DOMAIN")
     csrf_enabled: bool = Field(default=True, alias="CSRF_ENABLED")
 
     # Email
@@ -395,6 +412,54 @@ class Settings(BaseSettings):
     billing_annual_plans_enabled: bool = Field(default=False, alias="BILLING_ANNUAL_PLANS_ENABLED")
     billing_promotions_enabled: bool = Field(default=False, alias="BILLING_PROMOTIONS_ENABLED")
 
+    # Production Deployment, Object Storage, Jobs, Gemini Budget & Observability (Milestone 08)
+    object_storage_provider: Literal["local", "vercel_blob"] = Field(
+        default="local", alias="OBJECT_STORAGE_PROVIDER"
+    )
+    object_storage_token: str = Field(default="", alias="OBJECT_STORAGE_TOKEN")
+    blob_read_write_token: str = Field(default="", alias="BLOB_READ_WRITE_TOKEN")
+    vercel_blob_api_url: str = Field(
+        default="https://blob.vercel-storage.com", alias="VERCEL_BLOB_API_URL"
+    )
+
+    job_dispatch_mode: Literal["redis", "qstash", "inline"] = Field(
+        default="redis", alias="JOB_DISPATCH_MODE"
+    )
+    qstash_url: str = Field(
+        default="https://qstash.upstash.io/v2/publish", alias="QSTASH_URL"
+    )
+    qstash_token: str = Field(default="", alias="QSTASH_TOKEN")
+    schedule_secret: str = Field(default="", alias="SCHEDULE_SECRET")
+    cron_secret: str = Field(default="", alias="CRON_SECRET")
+    internal_job_secret: str = Field(default="", alias="INTERNAL_JOB_SECRET")
+
+    gemini_max_concurrent_requests: int = Field(
+        default=5, ge=1, le=50, alias="GEMINI_MAX_CONCURRENT_REQUESTS"
+    )
+    gemini_max_input_tokens: int = Field(
+        default=32000, ge=512, le=1000000, alias="GEMINI_MAX_INPUT_TOKENS"
+    )
+    gemini_daily_budget_usd: float = Field(
+        default=10.0, ge=0.0, le=10000.0, alias="GEMINI_DAILY_BUDGET_USD"
+    )
+    gemini_monthly_budget_usd: float = Field(
+        default=200.0, ge=0.0, le=100000.0, alias="GEMINI_MONTHLY_BUDGET_USD"
+    )
+    gemini_org_daily_budget_usd: float = Field(
+        default=2.0, ge=0.0, le=1000.0, alias="GEMINI_ORG_DAILY_BUDGET_USD"
+    )
+    gemini_input_price_per_1m_usd: float = Field(
+        default=0.075, ge=0.0, le=100.0, alias="GEMINI_INPUT_PRICE_PER_1M_USD"
+    )
+    gemini_output_price_per_1m_usd: float = Field(
+        default=0.30, ge=0.0, le=200.0, alias="GEMINI_OUTPUT_PRICE_PER_1M_USD"
+    )
+
+    sentry_dsn: str = Field(default="", alias="SENTRY_DSN")
+    sentry_traces_sample_rate: float = Field(
+        default=0.1, ge=0.0, le=1.0, alias="SENTRY_TRACES_SAMPLE_RATE"
+    )
+
     # Logging
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
         default="INFO",
@@ -444,11 +509,29 @@ class Settings(BaseSettings):
                 )
             if self.billing_enabled and self.billing_provider == "mock":
                 raise ValueError(
-                    "Mock payment provider cannot be activated in production when BILLING_ENABLED=true."
+                    "Mock payment provider cannot be activated in production "
+                    "when BILLING_ENABLED=true."
+                )
+            if self.vercel_runtime and self.object_storage_provider == "local":
+                raise ValueError(
+                    "OBJECT_STORAGE_PROVIDER cannot be 'local' on Vercel production; "
+                    "configure 'vercel_blob'."
                 )
         if self.session_absolute_expire_days < self.refresh_token_expire_days:
             raise ValueError("SESSION_ABSOLUTE_EXPIRE_DAYS must be >= REFRESH_TOKEN_EXPIRE_DAYS.")
         return self
+
+    @property
+    def effective_blob_token(self) -> str:
+        return (self.object_storage_token or self.blob_read_write_token).strip()
+
+    @property
+    def effective_schedule_secret(self) -> str:
+        return (self.schedule_secret or self.cron_secret or self.internal_job_secret).strip()
+
+    @property
+    def effective_internal_job_secret(self) -> str:
+        return (self.internal_job_secret or self.schedule_secret or self.cron_secret).strip()
 
     @property
     def cors_origins_list(self) -> list[str]:
@@ -469,7 +552,7 @@ class Settings(BaseSettings):
 
     @property
     def effective_migration_database_url(self) -> str:
-        return self.migration_database_url or self.database_url
+        return self.migration_database_url or self.database_direct_url or self.database_url
 
     @property
     def is_production(self) -> bool:

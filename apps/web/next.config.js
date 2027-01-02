@@ -1,7 +1,10 @@
 /** @type {import('next').NextConfig} */
+const isDockerBuild = process.env.DOCKER_BUILD === "true";
+
 const nextConfig = {
   reactStrictMode: true,
-  output: "standalone",
+  ...(isDockerBuild ? { output: "standalone" } : {}),
+  poweredByHeader: false,
   async rewrites() {
     const backendUrl = (
       process.env.INTERNAL_API_URL ||

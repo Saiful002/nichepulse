@@ -58,7 +58,13 @@ class SecurityHeadersAndCSRFMiddleware(BaseHTTPMiddleware):
         settings = get_settings()
 
         is_webhook = request.url.path.startswith("/api/v1/billing/webhooks/")
-        if settings.csrf_enabled and request.method in _STATE_CHANGING_METHODS and not is_webhook:
+        is_internal = request.url.path.startswith("/api/v1/internal/")
+        if (
+            settings.csrf_enabled
+            and request.method in _STATE_CHANGING_METHODS
+            and not is_webhook
+            and not is_internal
+        ):
             origin = _extract_origin(request.headers.get("origin"))
             referer_origin = _extract_origin(request.headers.get("referer"))
             request_origin = origin or referer_origin

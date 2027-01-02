@@ -7,9 +7,12 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from decimal import Decimal
 from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -139,6 +142,79 @@ class GeminiService:
         self._client = genai.Client(api_key=self.settings.gemini_api_key, http_options=http_opts)
         return self._client
 
+    def estimate_cost_usd(
+        self, input_tokens: int | None, output_tokens: int | None
+    ) -> Decimal | None:
+        """Deterministically compute estimated USD cost using configured per-1M token pricing."""
+        if input_tokens is None and output_tokens is None:
+            return None
+        in_cost = (Decimal(input_tokens or 0) / Decimal(1_000_000)) * Decimal(
+            str(self.settings.gemini_input_price_per_1m_usd)
+        )
+        out_cost = (Decimal(output_tokens or 0) / Decimal(1_000_000)) * Decimal(
+            str(self.settings.gemini_output_price_per_1m_usd)
+        )
+        return (in_cost + out_cost).quantize(Decimal("0.000001"))
+
+    def check_budget_guardrails(
+        self, db: Session | None, *, organization_id: uuid.UUID | None
+    ) -> None:
+        """Enforce daily/monthly global and per-organization AI spend caps (M08.10)."""
+        if db is None:
+            return
+        now = datetime.now(UTC)
+        day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        month_start = day_start.replace(day=1)
+
+        if self.settings.gemini_daily_budget_usd > 0:
+            daily_spend = (
+                db.execute(
+                    select(func.coalesce(func.sum(AIUsageLog.estimated_cost_usd), 0)).where(
+                        AIUsageLog.created_at >= day_start
+                    )
+                ).scalar_one()
+                or Decimal("0")
+            )
+            if Decimal(str(daily_spend)) >= Decimal(str(self.settings.gemini_daily_budget_usd)):
+                raise GeminiServiceError(
+                    "gemini_daily_budget_exceeded",
+                    "Daily Gemini AI budget cap reached.",
+                    retryable=False,
+                )
+
+        if self.settings.gemini_monthly_budget_usd > 0:
+            monthly_spend = (
+                db.execute(
+                    select(func.coalesce(func.sum(AIUsageLog.estimated_cost_usd), 0)).where(
+                        AIUsageLog.created_at >= month_start
+                    )
+                ).scalar_one()
+                or Decimal("0")
+            )
+            if Decimal(str(monthly_spend)) >= Decimal(str(self.settings.gemini_monthly_budget_usd)):
+                raise GeminiServiceError(
+                    "gemini_monthly_budget_exceeded",
+                    "Monthly Gemini AI budget cap reached.",
+                    retryable=False,
+                )
+
+        if organization_id is not None and self.settings.gemini_org_daily_budget_usd > 0:
+            org_daily = (
+                db.execute(
+                    select(func.coalesce(func.sum(AIUsageLog.estimated_cost_usd), 0)).where(
+                        AIUsageLog.organization_id == organization_id,
+                        AIUsageLog.created_at >= day_start,
+                    )
+                ).scalar_one()
+                or Decimal("0")
+            )
+            if Decimal(str(org_daily)) >= Decimal(str(self.settings.gemini_org_daily_budget_usd)):
+                raise GeminiServiceError(
+                    "gemini_org_budget_exceeded",
+                    "Organization daily Gemini AI budget cap reached.",
+                    retryable=False,
+                )
+
     def _record_usage(
         self,
         db: Session | None,
@@ -169,7 +245,7 @@ class GeminiService:
             request_duration_ms=duration_ms,
             request_status=request_status,
             retry_count=retry_count,
-            estimated_cost_usd=None,
+            estimated_cost_usd=self.estimate_cost_usd(input_tokens, output_tokens),
             error_code=error_code,
         )
         db.add(log)

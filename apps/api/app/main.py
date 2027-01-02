@@ -11,6 +11,7 @@ from app.api.v1 import api_router
 from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
+from app.core.observability import init_observability
 from app.db.session import dispose_engine
 from app.middleware.request_id import RequestIDMiddleware
 from app.middleware.security_headers import SecurityHeadersAndCSRFMiddleware
@@ -39,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     """Construct and configure the FastAPI application instance."""
     resolved_settings = settings or get_settings()
     configure_logging(resolved_settings.log_level)
+    init_observability(resolved_settings)
 
     app = FastAPI(
         title=f"{resolved_settings.app_name} API",
