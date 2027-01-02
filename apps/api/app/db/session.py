@@ -17,10 +17,10 @@ def _build_engine(settings: Settings) -> Engine:
     if database_url.startswith("sqlite"):
         engine_kwargs["connect_args"] = {"check_same_thread": False}
     else:
-        connect_args: dict[str, object] = {
-            "connect_timeout": 5,
-            "options": f"-c statement_timeout={settings.db_statement_timeout_ms}",
-        }
+        connect_args: dict[str, object] = {"connect_timeout": 5}
+        # Neon / PgBouncer pooled endpoints reject startup `options` parameters
+        if "-pooler" not in database_url and not settings.db_use_null_pool:
+            connect_args["options"] = f"-c statement_timeout={settings.db_statement_timeout_ms}"
         engine_kwargs["connect_args"] = connect_args
 
         if settings.db_use_null_pool:
