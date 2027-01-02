@@ -1,97 +1,191 @@
-# SignalIntel — AI-Powered Business Intelligence Platform
+# SignalIntel — AI-Powered Business Intelligence SaaS
 
 > *"Turn Market Signals Into Business Intelligence."*
 
-SignalIntel helps businesses discover competitors, understand market movements, analyze competitive intelligence, and identify growth opportunities through AI-powered research powered by Google Gemini.
+**SignalIntel** is a multi-tenant AI Business Intelligence SaaS platform that helps businesses automatically discover competitors, collect verified public market & pricing data, detect product/price changes, analyze market trends and customer sentiment with **Google Gemini**, generate scheduled PDF intelligence reports, and manage recurring SaaS subscriptions.
 
-*(Previously branded as NichePulse.)*
-
-> **Current Status:** Milestone 01 (Foundation), Milestone 02 (Auth, Multi-Tenancy, RLS + OAuth), Milestone 03 (Business Config, Brands, Competitors & Source Governance), Milestone 03 Extension (AI Competitor Discovery with Google Gemini), Milestone 04 (Data Collection & Change Intelligence Engine), Milestone 05 (AI-Powered Market Intelligence & Insights Engine), Milestone 06 (Automated Intelligence Reports & Delivery Engine), and **Milestone 07 (Subscription, Billing & SaaS Monetization Engine — Sandbox Ready)** implemented. Production launch hardening belongs to Milestone 08.
-
----
-
-## Implemented Capabilities (Milestones 01–07)
-
-- **Foundation (M01):** Modular FastAPI monolith, Pydantic v2 settings, structured JSON logging, Request ID tracing, Docker Compose (`api`, `worker`, `web`, `postgres`, `redis`, `mailpit`).
-- **Authentication & Sessions (M02 + OAuth):** Argon2id password hashing (15+ char passphrases), short-lived JWT access cookies (`HttpOnly`), rotating opaque refresh tokens with family replay detection, Google & GitHub OAuth 2.0, email verification, password reset & change, session list & revocation.
-- **Multi-Tenancy & RBAC (M02–M03):** Multi-organization workspaces, server-verified tenant context, centralized 29-permission workspace RBAC matrix (`owner`, `admin`, `reviewer`, `member`) + 5 separate platform-admin permissions (`super_admin`), team invitations, workspace switching, and transactional ownership transfer.
-- **Business Configuration & Governance (M03):** Hierarchical Industry taxonomy, shared canonical Global Brand Directory with duplicate detection & transactional merge, workspace Business Profiles & Own Brands, Multi-Market configs, Competitor tracking with private notes & workspace limits, Governance-gated Data Sources & versioned fail-closed Source Policies, Monitoring Preferences & per-competitor overrides, Review Request queue, server-derived Onboarding Progress, and versioned `CollectionConfigurationContract` for Milestone 04.
-- **AI Competitor Discovery Engine (M03 Extension):** Google Gemini (`google-genai` SDK) + Google Search grounding, SSRF-hardened bounded website analyzer with 168h tenant-isolated cache, deterministic 6-dimension relevance scoring (0–100, threshold 75) & evidence quality gate, strict transactional competitor capacity limits (`<= 10` total, `<= 5` AI-discovered), durable Redis-backed background worker, and full Next.js discovery modal, progress tracker, results, and relevance breakdown UI.
-- **Data Collection & Change Intelligence Engine (M04):** Governance-enforced manual & scheduled data collection (`collection-worker` + `collection-scheduler`), modular adapters (`WebsiteAdapter`, `SitemapAdapter`, `StructuredDataAdapter`, `EcommerceAdapter`), conditional HTTP (`ETag`/`Last-Modified`), immutable `RawObservation`, unified product/service normalization & `Decimal` price history, deterministic SHA-256 hashing & deduplicated 11-event change detection, Gemini change interpretation (skipped on unchanged content), and `/dashboard/collection` UI with SVG price history charts.
-- **AI-Powered Market Intelligence & Insights Engine (M05):** Failure-isolated intelligence orchestrator over verified M04 observations (`intelligence-worker`), 10 specialized analytical dimensions (Market Trends, Pricing, Product Launches, Customer Sentiment & Complaints, Deterministic 0–100 Product Opportunities, Advertising, Suppliers, Competitor Strategy, and Strategic Recommendations), Google Gemini semantic interpretation with `<UNTRUSTED_EVIDENCE_DATA>` prompt-injection guardrails and hallucination ID filtering, 7 RLS-protected PostgreSQL tables (`0011`–`0012`), 22 REST API endpoints, and `/dashboard/intelligence` + insight evidence detail UI.
-- **Automated Intelligence Reports & Delivery Engine (M06):** Immutable, versioned report generation (`report-worker`) and timezone-aware recurring scheduling (`report-scheduler`) reusing validated M05 intelligence, Gemini executive summary synthesis, XSS-safe responsive HTML preview, professional multi-page ReportLab PDF generation with vector charts and quality validation, tenant-isolated artifact storage + short-lived HMAC-SHA256 signed download links, provider-independent email delivery with PDF attachments & retry tracking, subscription entitlement & usage readiness (`$19`/`$49`/`$99`/`$299` plans), 6 RLS-protected PostgreSQL tables (`0013`–`0014`), 34 REST API operations, and `/dashboard/reports` + `/dashboard/reports/[id]` UI.
-- **Subscription, Billing & SaaS Monetization Engine (M07):** Provider-independent payment architecture (`MockPaymentProvider` + official `StripePaymentProvider`), 4 versioned commercial plans (`Basic $19`, `Professional $49`, `Custom $99`, `Enterprise $299`) in integer minor units, hosted checkout & customer billing portal, cryptographically verified idempotent webhook ingestion, central Redis-cached entitlement engine enforced across M03–M06, atomic database-locked usage reservations & quota ledger, subscription lifecycle (activation, renewal, upgrade, scheduled downgrade, cancellation, reactivation, grace period, trials), deterministic MRR/ARR/ARPA/churn revenue analytics, 14 PostgreSQL tables (`0015`–`0016`, 10 tenant tables under `FORCE ROW LEVEL SECURITY`), and Next.js `/pricing`, `/dashboard/billing`, checkout result pages, `FeatureGate` components, and `/admin/billing` UI.
-- **Defense in Depth:** PostgreSQL Row-Level Security (`ENABLE` + `FORCE`) across all tenant-owned tables with restricted non-superuser `nichepulse_app` role, double-submit CSRF + Origin validation, security headers, Redis rate limiting, SSRF-safe URL normalization, and sanitized audit logs.
-- **Frontend (JavaScript Only):** Next.js 15 App Router + Tailwind CSS auth flows, business onboarding wizard, protected dashboard, business profile, brand directory, competitor & data source management, market & monitoring settings, and platform-admin governance UI.
+- **Live Web App (Vercel):** https://signalintel-web.vercel.app
+- **Live API Docs (Vercel):** https://signalintel-api.vercel.app/docs
+- **GitHub Repository:** https://github.com/Saiful002/signalintel
 
 ---
 
-## Quick Start (Windows PowerShell)
+## Tech Stack
 
+| Layer | Technologies |
+|---|---|
+| **Backend API** | Python 3.12+, FastAPI, Uvicorn, Pydantic v2, Pydantic Settings, HTTPX, BeautifulSoup4 |
+| **Frontend Web** | Next.js 15 (App Router), React 19, **JavaScript / JSX only** (zero TypeScript), Tailwind CSS, Lucide Icons |
+| **Database & ORM** | PostgreSQL 16 (Neon Serverless in production), SQLAlchemy 2.x, Psycopg 3, Alembic, PostgreSQL Row-Level Security (RLS) |
+| **Cache & Queues** | Redis 7 (Upstash TLS in production), lightweight Python Redis workers (Docker) & Upstash QStash / Vercel Cron (Serverless) |
+| **AI Engine** | Google Gemini API (`google-genai` SDK, `gemini-3.5-flash-lite`) with Google Search Grounding & USD budget guardrails |
+| **Reports & Storage** | ReportLab PDF Engine, HTML Report Renderer, Local Volume (Dev) / Private Vercel Blob (Production) |
+| **Auth & Security** | Argon2id password hashing, `HttpOnly` JWT + rotating refresh cookies, CSRF double-submit, Google & GitHub OAuth 2.0, SSRF URL guard |
+| **Billing & Email** | Provider-independent Billing (`Paddle Billing` with Payoneer payout path, `Stripe`, `Mock`), Gmail SMTP / Resend / Mailpit |
+| **DevOps & CI/CD** | Docker & Docker Compose, Vercel (Frontend + FastAPI Serverless), GitHub Actions CI (`Ruff`, `Pytest`, `Next.js Build`, Secret Scan) |
+
+---
+
+## Core Capabilities
+
+- **Multi-Tenant Auth & RBAC:** Workspaces, organization switching, 29 workspace permissions + platform admin roles, Google/GitHub OAuth, and `FORCE ROW LEVEL SECURITY` on all tenant tables.
+- **Business Config & Source Governance:** Industry taxonomy, shared canonical Global Brand Directory, multi-market setup, competitor tracking, and fail-closed data source policy governance.
+- **AI Competitor Discovery:** Bounded website analysis + Google Gemini Search Grounding with deterministic 0–100 relevance scoring and strict workspace limits (`<= 10` total, `<= 5` AI-discovered).
+- **Data Collection & Change Detection:** Modular adapters (`Website`, `Sitemap`, `StructuredData`, `Ecommerce`), immutable raw observations, normalized product/price history, and 11-event change detection.
+- **AI Market Intelligence:** 10 analytical dimensions (Market Trends, Pricing, Launches, Sentiment, Complaints, Opportunities, Advertising, Suppliers, Competitor Strategy, Recommendations) backed by traceable evidence.
+- **Automated PDF Reports & Email Delivery:** Versioned multi-page ReportLab PDF reports, HTML preview, timezone-aware weekly/monthly schedules, HMAC-signed downloads, and email delivery.
+- **SaaS Billing & Production Readiness:** 4 recurring monthly tiers (`$19 / $49 / $99 / $299`), entitlement & quota enforcement, HMAC webhooks, Vercel serverless deployment, Gemini USD budget caps, and structured redacted logging.
+
+---
+
+## How to Clone & Run Locally (Step-by-Step)
+
+### Prerequisites
+Make sure you have the following installed on your machine:
+- **Git**
+- **Docker Desktop** *(Recommended — runs PostgreSQL, Redis, Mailpit, API, Workers, and Web automatically)*
+- *(Optional, for manual local dev without Docker)* **Python 3.12+** and **Node.js 20+**
+
+---
+
+### Step 1 — Clone the Repository
+
+```bash
+git clone https://github.com/Saiful002/signalintel.git
+cd signalintel
+```
+
+### Step 2 — Configure Environment Variables
+
+Copy the example environment file to `.env`:
+
+**Windows (PowerShell):**
 ```powershell
-# 1. Start infrastructure (Docker Desktop must be running)
-docker compose up -d --build
+Copy-Item .env.example .env
+```
 
-# 2. Run migrations & idempotent M03 reference seeds
-docker compose exec -T api alembic upgrade head
-docker compose exec -T api python -m app.seeds.run_seeds --include-demo
+**macOS / Linux:**
+```bash
+cp .env.example .env
+```
 
-# 3. Run backend tests & linters
-cd apps\api
-.\.venv\Scripts\pytest.exe
+Open `.env` and set at least the required local values:
+- `POSTGRES_PASSWORD` (e.g. `signalintel_local_dev_2026`)
+- `JWT_SECRET_KEY` (any random 32+ character string)
+- `GEMINI_API_KEY` *(required for AI Competitor Discovery, Intelligence, and Executive Summaries)*
+- *(Optional)* `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`, `PADDLE_API_KEY` / `PADDLE_WEBHOOK_SECRET`, or Gmail SMTP credentials (`EMAIL_PROVIDER=mailpit` works out of the box with zero setup!)
+
+---
+
+### Step 3 — Run the Application
+
+#### Option A: Run Everything with Docker Compose (Recommended)
+
+1. **Start Docker Desktop**, then build and launch all services:
+   ```bash
+   docker compose up -d --build
+   ```
+
+2. **Run database migrations & seed initial reference data:**
+   ```bash
+   docker compose exec -T api alembic upgrade head
+   docker compose exec -T api python -m app.seeds.run_seeds --include-demo
+   ```
+
+3. **Verify all containers are healthy:**
+   ```bash
+   docker compose ps
+   ```
+
+---
+
+#### Option B: Run Manually Without Docker (API + Web Locally)
+
+*(Requires PostgreSQL and Redis running locally, or start just `postgres`, `redis`, `mailpit` via `docker compose up -d postgres redis mailpit`.)*
+
+1. **Start the FastAPI Backend (`apps/api`):**
+   ```powershell
+   cd apps/api
+   python -m venv .venv
+   # Windows PowerShell:
+   .\.venv\Scripts\Activate.ps1
+   # macOS / Linux:
+   # source .venv/bin/activate
+
+   pip install -r requirements.txt
+   alembic upgrade head
+   python -m app.seeds.run_seeds --include-demo
+   uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+   ```
+
+2. **Start the Next.js Frontend (`apps/web`) in a second terminal:**
+   ```bash
+   cd apps/web
+   npm ci
+   npm run dev
+   ```
+
+---
+
+### Step 4 — Access the Local Application
+
+| Service | Local URL |
+|---|---|
+| **SignalIntel Web App** | http://localhost:3000 |
+| **Backend Swagger API Docs** | http://localhost:8000/docs |
+| **API Liveness & Readiness** | http://localhost:8000/api/v1/health & `/api/v1/health/ready` |
+| **Mailpit Dev Email Inbox** | http://localhost:8025 |
+
+---
+
+### Step 5 — Run Automated Tests & Linters
+
+**Backend (Pytest, Ruff, Black):**
+```powershell
+cd apps/api
+.\.venv\Scripts\pytest.exe -q
 .\.venv\Scripts\ruff.exe check app tests
 .\.venv\Scripts\black.exe --check app tests
 ```
 
-### Local URLs
-- **Frontend:** http://localhost:3000
-- **API Docs (Swagger):** http://localhost:8000/docs
-- **Health / Readiness:** http://localhost:8000/api/v1/health & `/health/ready`
-- **Mailpit Dev Email Inbox:** http://localhost:8025
+**Frontend (Production Build Check):**
+```bash
+cd apps/web
+npm run build
+```
+
+**Stop Docker Services:**
+```bash
+docker compose down
+```
+
+---
+
+## Repository Structure
+
+```text
+signalintel/
+├── apps/
+│   ├── api/                 # FastAPI Python backend + Alembic migrations + Vercel ASGI entrypoint
+│   └── web/                 # Next.js 15 App Router frontend (JavaScript/JSX only)
+├── .github/workflows/       # GitHub Actions CI (Ruff, Pytest, JS-only guard, Next.js build, secret scan)
+├── docs/                    # Architecture diagrams, API references, and technical documentation
+├── docker-compose.yml       # Local full-stack Docker orchestration
+├── .env.example             # Documented environment variable template
+└── README.md
+```
 
 ---
 
 ## Documentation
-- [SignalIntel Brand Identity & Naming Guidelines](docs/signalintel-brand-identity.md)
-- [SignalIntel Rebranding Audit](docs/signalintel-rebranding-audit.md)
-- [SignalIntel Rebranding Completion Report](docs/signalintel-rebranding-completion-report.md)
+
 - [System Architecture](docs/system-architecture.md)
-- [Authentication Architecture](docs/authentication-architecture.md)
-- [Multi-Tenancy Architecture](docs/multi-tenancy-architecture.md)
-- [Roles & Permissions](docs/roles-and-permissions.md)
-- [Authentication & Multi-Tenancy API](docs/authentication-api.md)
-- [Database Security & PostgreSQL RLS](docs/database-security.md)
-- [Industry Architecture](docs/industry-architecture.md)
-- [Brand Directory Architecture](docs/brand-directory-architecture.md)
-- [Competitor Management](docs/competitor-management.md)
-- [Data Source Governance](docs/data-source-governance.md)
-- [Monitoring Configuration](docs/monitoring-configuration.md)
-- [Collection Configuration Contract](docs/collection-configuration-contract.md)
-- [Milestone 03 API Reference](docs/milestone-03-api.md)
-- [AI Competitor Discovery Architecture & Diagrams](docs/ai-competitor-discovery-architecture.md)
-- [AI Competitor Discovery API Reference](docs/ai-competitor-discovery-api.md)
 - [Development Setup](docs/development-setup.md)
 - [Environment Variables](docs/environment-variables.md)
-- [Milestone 01 Report](docs/milestone-01-report.md)
-- [Milestone 02 Report](docs/milestone-02-report.md)
-- [Milestone 03 Report](docs/milestone-03-report.md)
-- [Milestone 03 Extension — AI Competitor Discovery Report](docs/milestone-03-extension-competitor-discovery-report.md)
-- [Milestone 04 Data Collection Architecture & Diagrams](docs/milestone-04-data-collection-architecture.md)
-- [Milestone 04 Data Collection API Reference](docs/milestone-04-data-collection-api.md)
-- [Milestone 04 Completion Report](docs/milestone-04-completion-report.md)
-- [Milestone 05 Market Intelligence Architecture & Diagrams](docs/milestone-05-intelligence-architecture.md)
-- [Milestone 05 Market Intelligence API Reference](docs/milestone-05-intelligence-api.md)
-- [Milestone 05 Gemini Prompt Catalog](docs/milestone-05-gemini-prompts.md)
-- [Milestone 05 Completion Report](docs/milestone-05-completion-report.md)
-- [Milestone 06 Reporting Architecture & 15 Mermaid Diagrams](docs/milestone-06-reporting-architecture.md)
-- [Milestone 06 Reporting & Delivery API Reference](docs/milestone-06-reporting-api.md)
-- [Milestone 06 Email Delivery & Scheduling Guide](docs/milestone-06-email-and-scheduling.md)
-- [Milestone 06 Completion Report](docs/milestone-06-completion-report.md)
-- [Milestone 07 Billing Architecture & 17 Mermaid Diagrams](docs/milestone-07-billing-architecture.md)
-- [Milestone 07 Billing & Admin API Reference](docs/milestone-07-billing-api.md)
-- [Milestone 07 Payment Provider Setup & Policies](docs/milestone-07-payment-provider-setup.md)
-- [Milestone 07 Completion Report](docs/milestone-07-completion-report.md)
-- [Milestone 08 Existing System Audit](docs/milestone-08-existing-system-audit.md)
-- [Milestone 08 Vercel Deployment Architecture](docs/milestone-08-deployment-architecture.md)
-- [Milestone 08 Production Checklist](docs/milestone-08-production-checklist.md)
-- [Milestone 08 Completion Report](docs/milestone-08-completion-report.md)
+- [Authentication & Multi-Tenancy Architecture](docs/authentication-architecture.md) | [Roles & Permissions](docs/roles-and-permissions.md) | [Database Security & RLS](docs/database-security.md)
+- [Industry, Brand, Competitor & Source Governance](docs/milestone-03-report.md) | [AI Competitor Discovery](docs/milestone-03-extension-competitor-discovery-report.md)
+- [Data Collection & Change Intelligence Engine](docs/milestone-04-completion-report.md)
+- [AI Market Intelligence & Insights Engine](docs/milestone-05-completion-report.md)
+- [Automated PDF Reports & Email Delivery](docs/milestone-06-completion-report.md)
+- [Subscription, Billing & SaaS Monetization](docs/milestone-07-completion-report.md)
+- [Vercel Production Deployment Architecture](docs/milestone-08-deployment-architecture.md) | [Production Launch Checklist](docs/milestone-08-production-checklist.md) | [Production Readiness Report](docs/milestone-08-completion-report.md)
