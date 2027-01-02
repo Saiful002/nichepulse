@@ -72,6 +72,8 @@ def _latest_plan_version_and_price(
             .where(
                 PlanPrice.plan_version_id == ver.id,
                 PlanPrice.billing_interval == billing_interval,
+                PlanPrice.provider == settings.billing_provider,
+                PlanPrice.environment == settings.billing_mode,
                 PlanPrice.is_active.is_(True),
             )
             .order_by(PlanPrice.created_at.desc())
@@ -80,6 +82,21 @@ def _latest_plan_version_and_price(
         .scalars()
         .first()
     )
+    if price is None:
+        price = (
+            db.execute(
+                select(PlanPrice)
+                .where(
+                    PlanPrice.plan_version_id == ver.id,
+                    PlanPrice.billing_interval == billing_interval,
+                    PlanPrice.is_active.is_(True),
+                )
+                .order_by(PlanPrice.created_at.desc())
+                .limit(1)
+            )
+            .scalars()
+            .first()
+        )
     if price is None:
         raise BadRequestException(
             f"Plan '{plan.code}' does not have an active '{billing_interval}' price."

@@ -327,7 +327,11 @@ async def receive_billing_webhook(
     settings: SettingsDep,
 ) -> dict[str, object]:
     raw_body = await request.body()
-    sig = request.headers.get("stripe-signature") or request.headers.get("x-mock-signature")
+    sig = (
+        request.headers.get("paddle-signature")
+        or request.headers.get("stripe-signature")
+        or request.headers.get("x-mock-signature")
+    )
     result = billing_service.ingest_and_process_webhook(
         db,
         provider_name=provider,

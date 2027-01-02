@@ -60,6 +60,8 @@ def test_m07_full_sandbox_billing_lifecycle_and_isolation(
 ) -> None:
     Base.metadata.create_all(bind=get_engine())
     settings = get_settings()
+    monkeypatch.setattr(settings, "billing_provider", "mock")
+    monkeypatch.setattr(settings, "billing_mode", "test")
     monkeypatch.setattr(settings, "report_storage_root", str(tmp_path))
     monkeypatch.setattr(
         "app.services.reporting_service.enqueue_report_job", lambda s, jid, oid: True

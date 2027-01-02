@@ -18,6 +18,20 @@ BILLING_GRACE_PERIOD_DAYS=3
 - **Stripe Sandbox Testing (Windows PowerShell):**
   1. Set `BILLING_PROVIDER=stripe`, `BILLING_MODE=test`, and test keys `sk_test_...` / `whsec_...` in `.env`.
   2. Forward webhooks locally: `stripe listen --forward-to http://localhost:8000/api/v1/billing/webhooks/stripe`.
+- **Paddle Billing + Payoneer Payouts (Recommended for Bangladesh):**
+  1. Create a free Paddle Sandbox account at `https://sandbox-vendors.paddle.com` (and live account at `https://vendors.paddle.com` when your production domain is live).
+  2. Connect your **Payoneer USD** account inside Paddle's **Payout Settings** so USD subscription revenue settles directly to Payoneer.
+  3. Create 4 monthly recurring prices (`$19`, `$49`, `$99`, `$299`) in Paddle Catalog and map their `pri_...` IDs in `plan_prices`.
+  4. Configure `.env`:
+     ```env
+     BILLING_ENABLED=true
+     BILLING_PROVIDER=paddle
+     BILLING_MODE=test
+     PADDLE_API_KEY=pdl_sdbx_apikey_...
+     PADDLE_CLIENT_TOKEN=test_...
+     PADDLE_WEBHOOK_SECRET=pdl_ntfset_...
+     ```
+  5. Point Paddle Notification webhook destination to `POST /api/v1/billing/webhooks/paddle`.
 
 ## 2. Merchant Eligibility & Production Activation Checklist (Currently BLOCKED)
 

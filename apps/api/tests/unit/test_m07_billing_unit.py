@@ -6,7 +6,7 @@ import pytest
 
 from app.core.config import Settings, get_settings
 from app.services.entitlement_service import DEFAULT_PLANS_SPEC, ResolvedEntitlements
-from app.services.payment_providers import MockPaymentProvider
+from app.services.payment_providers import MockPaymentProvider, PaddlePaymentProvider
 
 
 def test_commercial_plan_pricing_in_integer_minor_units() -> None:
@@ -71,3 +71,42 @@ def test_production_forbids_mock_payment_provider_when_billing_enabled() -> None
             BILLING_ENABLED=True,
             BILLING_PROVIDER="mock",
         )
+
+
+def test_paddle_webhook_signature_verification_and_normalization() -> None:
+    settings = Settings(
+        BILLING_PROVIDER="paddle",
+        BILLING_MODE="test",
+        PADDLE_WEBHOOK_SECRET="pdl_ntfset_test_secret_12345",
+    )
+    prov = PaddlePaymentProvider(settings)
+    assert prov.base_url == "https://sandbox-api.paddle.com"
+
+    body = json.dumps(
+        {
+            "event_id": "evt_pdl_01",
+            "event_type": "subscription.activated",
+            "data": {
+                "id": "sub_pdl_01",
+                "customer_id": "ctm_pdl_01",
+                "currency_code": "USD",
+                "custom_data": {
+                    "organization_id": "11111111-1111-1111-1111-111111111111",
+                    "plan_code": "professional",
+                },
+                "current_billing_period": {
+                    "starts_at": "2027-01-02T00:00:00Z",
+                    "ends_at": "2027-02-02T00:00:00Z",
+                },
+            },
+        }
+    ).encode("utf-8")
+    sig = prov.sign_paddle_payload(body, ts="1798869900")
+    norm = prov.verify_and_normalize_webhook(raw_body=body, signature_header=sig)
+    assert norm.provider == "paddle"
+    assert norm.normalized_type == "subscription_activated"
+    assert norm.plan_code == "professional"
+    assert norm.provider_subscription_id == "sub_pdl_01"
+
+    with pytest.raises(ValueError, match="Invalid Paddle webhook signature"):
+        prov.verify_and_normalize_webhook(raw_body=body, signature_header="ts=1798869900;h1=bad")

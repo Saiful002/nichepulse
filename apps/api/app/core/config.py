@@ -355,11 +355,16 @@ class Settings(BaseSettings):
 
     # Subscription, Billing & SaaS Monetization Engine (Milestone 07)
     billing_enabled: bool = Field(default=False, alias="BILLING_ENABLED")
-    billing_provider: Literal["mock", "stripe"] = Field(default="mock", alias="BILLING_PROVIDER")
+    billing_provider: Literal["mock", "stripe", "paddle"] = Field(
+        default="mock", alias="BILLING_PROVIDER"
+    )
     billing_mode: Literal["test", "live"] = Field(default="test", alias="BILLING_MODE")
     stripe_secret_key: str = Field(default="", alias="STRIPE_SECRET_KEY")
     stripe_publishable_key: str = Field(default="", alias="STRIPE_PUBLISHABLE_KEY")
     stripe_webhook_secret: str = Field(default="", alias="STRIPE_WEBHOOK_SECRET")
+    paddle_api_key: str = Field(default="", alias="PADDLE_API_KEY")
+    paddle_client_token: str = Field(default="", alias="PADDLE_CLIENT_TOKEN")
+    paddle_webhook_secret: str = Field(default="", alias="PADDLE_WEBHOOK_SECRET")
     billing_currency: str = Field(default="USD", alias="BILLING_CURRENCY")
     billing_success_url: str = Field(
         default="http://localhost:3000/dashboard/billing/success", alias="BILLING_SUCCESS_URL"

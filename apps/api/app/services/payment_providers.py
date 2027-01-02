@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import httpx
+
 from app.core.config import Settings
 
 
@@ -457,10 +459,277 @@ class StripePaymentProvider(PaymentProvider):
         )
 
 
+class PaddlePaymentProvider(PaymentProvider):
+    """Paddle Billing (Merchant of Record) adapter — supports Bangladesh + Payoneer payouts."""
+
+    provider_name = "paddle"
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        self.base_url = (
+            "https://api.paddle.com"
+            if settings.billing_mode == "live"
+            else "https://sandbox-api.paddle.com"
+        )
+
+    def _headers(self) -> dict[str, str]:
+        if not self.settings.paddle_api_key:
+            raise ValueError("PADDLE_API_KEY must be configured to use PaddlePaymentProvider.")
+        return {
+            "Authorization": f"Bearer {self.settings.paddle_api_key}",
+            "Content-Type": "application/json",
+            "Paddle-Version": "1",
+        }
+
+    def _request(
+        self, method: str, path: str, payload: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        resp = httpx.request(
+            method,
+            f"{self.base_url}{path}",
+            headers=self._headers(),
+            json=payload,
+            timeout=20.0,
+        )
+        if resp.status_code >= 400:
+            raise ValueError(f"Paddle API error ({resp.status_code}): {resp.text[:250]}")
+        return resp.json().get("data", {})
+
+    def create_customer(
+        self, *, organization_id: uuid.UUID, email: str, name: str
+    ) -> ProviderCustomerResult:
+        resp = httpx.post(
+            f"{self.base_url}/customers",
+            headers=self._headers(),
+            json={
+                "email": email,
+                "name": name,
+                "custom_data": {"organization_id": str(organization_id)},
+            },
+            timeout=20.0,
+        )
+        if resp.status_code == 409:
+            lookup = httpx.get(
+                f"{self.base_url}/customers",
+                headers=self._headers(),
+                params={"email": email},
+                timeout=20.0,
+            )
+            if lookup.status_code == 200:
+                items = lookup.json().get("data") or []
+                if items:
+                    return ProviderCustomerResult(provider_customer_id=str(items[0]["id"]))
+        if resp.status_code >= 400:
+            raise ValueError(f"Paddle API error ({resp.status_code}): {resp.text[:250]}")
+        data = resp.json().get("data", {})
+        return ProviderCustomerResult(provider_customer_id=str(data["id"]))
+
+    def create_checkout_session(
+        self,
+        *,
+        organization_id: uuid.UUID,
+        provider_customer_id: str,
+        provider_price_id: str,
+        plan_code: str,
+        success_url: str,
+        cancel_url: str,
+        idempotency_key: str,
+    ) -> ProviderCheckoutResult:
+        payload: dict[str, Any] = {
+            "customer_id": provider_customer_id,
+            "items": [{"price_id": provider_price_id, "quantity": 1}],
+            "custom_data": {
+                "organization_id": str(organization_id),
+                "plan_code": plan_code,
+                "idempotency_key": idempotency_key,
+            },
+        }
+        # Paddle rejects unapproved/localhost URLs in `checkout.url`.
+        # Omit `checkout` for localhost/HTTP so Paddle uses the Dashboard's Default Payment Link.
+        if success_url.startswith("https://") and "localhost" not in success_url and "127.0.0.1" not in success_url:
+            payload["checkout"] = {"url": success_url}
+        data = self._request("POST", "/transactions", payload)
+        checkout_url = (data.get("checkout") or {}).get("url") or success_url
+        return ProviderCheckoutResult(
+            provider_session_id=str(data["id"]),
+            checkout_url=str(checkout_url),
+            expires_at=datetime.now(UTC) + timedelta(minutes=30),
+        )
+
+    def create_billing_portal_session(
+        self, *, provider_customer_id: str, return_url: str
+    ) -> ProviderPortalResult:
+        data = self._request("POST", f"/customers/{provider_customer_id}/portal-sessions", {})
+        urls = data.get("urls") or {}
+        general = (urls.get("general") or {}).get("overview") or return_url
+        return ProviderPortalResult(portal_url=str(general))
+
+    def _map_status(self, raw_status: str) -> str:
+        mapping = {
+            "active": "active",
+            "trialing": "trialing",
+            "past_due": "past_due",
+            "paused": "paused",
+            "canceled": "cancelled",
+        }
+        return mapping.get(raw_status.lower(), "pending")
+
+    def _parse_dt(self, val: str | None) -> datetime | None:
+        if not val:
+            return None
+        return datetime.fromisoformat(val.replace("Z", "+00:00"))
+
+    def _to_snapshot(self, data: dict[str, Any]) -> ProviderSubscriptionSnapshot:
+        raw_st = str(data.get("status", "pending"))
+        sched = data.get("scheduled_change") or {}
+        cancel_sched = sched.get("action") == "cancel"
+        norm = (
+            "cancellation_scheduled"
+            if (cancel_sched and raw_st == "active")
+            else self._map_status(raw_st)
+        )
+        period = data.get("current_billing_period") or {}
+        return ProviderSubscriptionSnapshot(
+            provider_subscription_id=str(data["id"]),
+            provider_status=raw_st,
+            normalized_status=norm,
+            current_period_start=self._parse_dt(period.get("starts_at")),
+            current_period_end=self._parse_dt(period.get("ends_at")),
+            cancel_at_period_end=cancel_sched,
+        )
+
+    def update_subscription(
+        self, *, provider_subscription_id: str, new_provider_price_id: str, proration: bool = True
+    ) -> ProviderSubscriptionSnapshot:
+        data = self._request(
+            "PATCH",
+            f"/subscriptions/{provider_subscription_id}",
+            {
+                "items": [{"price_id": new_provider_price_id, "quantity": 1}],
+                "proration_billing_mode": "prorated_immediately" if proration else "do_not_bill",
+            },
+        )
+        return self._to_snapshot(data)
+
+    def cancel_subscription(
+        self, *, provider_subscription_id: str, at_period_end: bool = True
+    ) -> ProviderSubscriptionSnapshot:
+        data = self._request(
+            "POST",
+            f"/subscriptions/{provider_subscription_id}/cancel",
+            {"effective_from": "next_billing_period" if at_period_end else "immediately"},
+        )
+        return self._to_snapshot(data)
+
+    def reactivate_subscription(
+        self, *, provider_subscription_id: str
+    ) -> ProviderSubscriptionSnapshot:
+        data = self._request(
+            "PATCH",
+            f"/subscriptions/{provider_subscription_id}",
+            {"scheduled_change": None},
+        )
+        return self._to_snapshot(data)
+
+    def retrieve_subscription(
+        self, *, provider_subscription_id: str
+    ) -> ProviderSubscriptionSnapshot:
+        data = self._request("GET", f"/subscriptions/{provider_subscription_id}")
+        return self._to_snapshot(data)
+
+    def sign_paddle_payload(self, raw_body: bytes, ts: str | None = None) -> str:
+        """Build a valid Paddle-Signature header (ts=...;h1=...) for verification & testing."""
+        secret = self.settings.paddle_webhook_secret
+        if not secret:
+            raise ValueError("PADDLE_WEBHOOK_SECRET is not configured.")
+        stamp = ts or str(int(datetime.now(UTC).timestamp()))
+        signed_payload = f"{stamp}:".encode("utf-8") + raw_body
+        digest = hmac.new(secret.encode("utf-8"), signed_payload, hashlib.sha256).hexdigest()
+        return f"ts={stamp};h1={digest}"
+
+    def verify_and_normalize_webhook(
+        self, *, raw_body: bytes, signature_header: str | None
+    ) -> NormalizedWebhookEvent:
+        secret = self.settings.paddle_webhook_secret
+        if not secret:
+            raise ValueError("PADDLE_WEBHOOK_SECRET is not configured.")
+        if not signature_header:
+            raise ValueError("Missing Paddle-Signature header.")
+
+        parts: dict[str, str] = {}
+        for item in signature_header.split(";"):
+            if "=" in item:
+                k, v = item.strip().split("=", 1)
+                parts[k.strip()] = v.strip()
+        ts = parts.get("ts")
+        h1 = parts.get("h1")
+        if not ts or not h1:
+            raise ValueError("Malformed Paddle-Signature header.")
+
+        expected = hmac.new(
+            secret.encode("utf-8"), f"{ts}:".encode("utf-8") + raw_body, hashlib.sha256
+        ).hexdigest()
+        if not hmac.compare_digest(h1, expected):
+            raise ValueError("Invalid Paddle webhook signature.")
+
+        payload = json.loads(raw_body.decode("utf-8"))
+        raw_type = str(payload.get("event_type", ""))
+        data = payload.get("data") or {}
+        custom = data.get("custom_data") or {}
+        details = data.get("details") or {}
+        totals = details.get("totals") or {}
+        period = data.get("current_billing_period") or data.get("billing_period") or {}
+
+        type_map = {
+            "subscription.activated": "subscription_activated",
+            "subscription.created": "subscription_activated",
+            "subscription.updated": "subscription_updated",
+            "subscription.canceled": "subscription_cancelled",
+            "subscription.past_due": "payment_failed",
+            "transaction.completed": "payment_succeeded",
+            "transaction.paid": "payment_succeeded",
+            "transaction.payment_failed": "payment_failed",
+            "adjustment.created": "refund_recorded",
+        }
+        amount_str = totals.get("total") or totals.get("grand_total") or "0"
+        try:
+            amount_minor = int(amount_str)
+        except (TypeError, ValueError):
+            amount_minor = 0
+
+        return NormalizedWebhookEvent(
+            provider="paddle",
+            provider_event_id=str(payload.get("event_id") or f"evt_paddle_{uuid.uuid4().hex[:12]}"),
+            raw_event_type=raw_type,
+            normalized_type=type_map.get(raw_type, raw_type),
+            environment=self.settings.billing_mode,
+            organization_id=custom.get("organization_id"),
+            provider_customer_id=data.get("customer_id"),
+            provider_subscription_id=(
+                data.get("subscription_id")
+                or (data.get("id") if raw_type.startswith("subscription.") else None)
+            ),
+            provider_session_id=data.get("id") if raw_type.startswith("transaction.") else None,
+            plan_code=custom.get("plan_code"),
+            amount_minor=amount_minor,
+            currency=str(data.get("currency_code") or "USD").upper(),
+            provider_invoice_id=data.get("invoice_id")
+            or (data.get("id") if raw_type.startswith("transaction.") else None),
+            provider_payment_id=data.get("id") if raw_type.startswith("transaction.") else None,
+            invoice_number=data.get("invoice_number"),
+            period_start=self._parse_dt(period.get("starts_at")),
+            period_end=self._parse_dt(period.get("ends_at")),
+            refund_amount_minor=amount_minor if raw_type == "adjustment.created" else 0,
+            raw_payload={"event_id": payload.get("event_id"), "event_type": raw_type},
+        )
+
+
 def get_payment_provider(
     settings: Settings, provider_override: str | None = None
 ) -> PaymentProvider:
     name = (provider_override or settings.billing_provider or "mock").strip().lower()
     if name == "stripe":
         return StripePaymentProvider(settings)
+    if name == "paddle":
+        return PaddlePaymentProvider(settings)
     return MockPaymentProvider(settings)
