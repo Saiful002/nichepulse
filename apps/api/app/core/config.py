@@ -67,6 +67,7 @@ class Settings(BaseSettings):
     # Database & Redis
     database_url: str = Field(..., min_length=1, alias="DATABASE_URL")
     database_direct_url: str | None = Field(default=None, alias="DATABASE_DIRECT_URL")
+    database_url_unpooled: str | None = Field(default=None, alias="DATABASE_URL_UNPOOLED")
     migration_database_url: str | None = Field(default=None, alias="MIGRATION_DATABASE_URL")
     redis_url: str = Field(..., min_length=1, alias="REDIS_URL")
     redis_socket_timeout_seconds: float = Field(
@@ -480,11 +481,18 @@ class Settings(BaseSettings):
             return value.lower()
         return value
 
-    @field_validator("database_url")
+    @field_validator("database_url", "database_direct_url", "database_url_unpooled", "migration_database_url")
     @classmethod
-    def validate_database_url(cls, value: str) -> str:
+    def validate_database_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
         if "://" not in value:
             raise ValueError("DATABASE_URL must be a valid connection URL.")
+        # Normalize Neon/Vercel Marketplace postgres:// or postgresql:// URLs to Psycopg 3 driver
+        if value.startswith("postgres://"):
+            return "postgresql+psycopg://" + value[len("postgres://") :]
+        if value.startswith("postgresql://"):
+            return "postgresql+psycopg://" + value[len("postgresql://") :]
         return value
 
     @field_validator("redis_url")
@@ -552,7 +560,12 @@ class Settings(BaseSettings):
 
     @property
     def effective_migration_database_url(self) -> str:
-        return self.migration_database_url or self.database_direct_url or self.database_url
+        return (
+            self.migration_database_url
+            or self.database_direct_url
+            or self.database_url_unpooled
+            or self.database_url
+        )
 
     @property
     def is_production(self) -> bool:
