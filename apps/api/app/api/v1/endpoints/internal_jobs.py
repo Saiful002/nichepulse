@@ -164,3 +164,45 @@ def get_ops_readiness(
             "sentry_configured": bool(settings.sentry_dsn.strip()),
         },
     }
+
+
+@router.post(
+    "/ops/migrate",
+    summary="Controlled Alembic upgrade head using direct migration DB URL (protected)",
+)
+def run_controlled_migration(
+    settings: Annotated[Settings, Depends(get_settings)],
+    _: Annotated[None, Depends(_verify_internal_secret)],
+) -> dict:
+    """Apply pending Alembic migrations via DATABASE_URL_UNPOOLED / MIGRATION_DATABASE_URL."""
+    from pathlib import Path
+
+    from alembic import command
+    from alembic.config import Config
+    from alembic.runtime.migration import MigrationContext
+    from sqlalchemy import create_engine
+
+    api_root = Path(__file__).resolve().parents[4]
+    alembic_ini = api_root / "alembic.ini"
+    cfg = Config(str(alembic_ini))
+    cfg.set_main_option("script_location", str(api_root / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", settings.effective_migration_database_url)
+
+    command.upgrade(cfg, "head")
+
+    engine = create_engine(settings.effective_migration_database_url)
+    try:
+        with engine.connect() as conn:
+            rev = MigrationContext.configure(conn).get_current_revision()
+    finally:
+        engine.dispose()
+
+    logger.info("Controlled Alembic upgrade head completed: revision=%s", rev)
+    return {
+        "success": True,
+        "migration": {
+            "status": "upgraded",
+            "current_revision": rev,
+            "completed_at": datetime.now(UTC).isoformat(),
+        },
+    }
