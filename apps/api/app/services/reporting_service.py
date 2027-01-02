@@ -68,6 +68,7 @@ from app.services.report_storage_service import (
     get_report_storage,
     sanitize_filename,
 )
+from app.services.usage_service import commit_usage, reserve_usage
 
 logger = logging.getLogger(__name__)
 
@@ -394,6 +395,24 @@ def create_report(
     )
     db.add(report)
     db.flush()
+
+    if job_type != "scheduled":
+        usage_res = reserve_usage(
+            db,
+            organization_id=organization_id,
+            metric="reports_generated",
+            quantity=1,
+            idempotency_key=f"report:{report.id}",
+            settings=settings,
+            job_id=str(report.id),
+        )
+        commit_usage(
+            db,
+            organization_id=organization_id,
+            reservation_id=usage_res.id,
+            resource_type="report",
+            resource_id=str(report.id),
+        )
 
     job: ReportGenerationJob | None = None
     if payload.auto_generate:

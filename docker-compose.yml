@@ -97,6 +97,9 @@ services:
       INTELLIGENCE_ENGINE_ENABLED: ${INTELLIGENCE_ENGINE_ENABLED:-true}
       REPORT_ENGINE_ENABLED: ${REPORT_ENGINE_ENABLED:-true}
       REPORT_STORAGE_ROOT: /app/storage/reports
+      BILLING_ENABLED: ${BILLING_ENABLED:-false}
+      BILLING_PROVIDER: ${BILLING_PROVIDER:-mock}
+      BILLING_MODE: ${BILLING_MODE:-test}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     volumes:
       - signalintel_reports_data:/app/storage/reports
@@ -239,6 +242,9 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       REPORT_ENGINE_ENABLED: ${REPORT_ENGINE_ENABLED:-true}
       REPORT_STORAGE_ROOT: /app/storage/reports
+      BILLING_ENABLED: ${BILLING_ENABLED:-false}
+      BILLING_PROVIDER: ${BILLING_PROVIDER:-mock}
+      BILLING_MODE: ${BILLING_MODE:-test}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     volumes:
       - signalintel_reports_data:/app/storage/reports

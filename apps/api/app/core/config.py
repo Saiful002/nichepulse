@@ -353,6 +353,43 @@ class Settings(BaseSettings):
         default="development_unlimited", alias="DEFAULT_WORKSPACE_PLAN"
     )
 
+    # Subscription, Billing & SaaS Monetization Engine (Milestone 07)
+    billing_enabled: bool = Field(default=False, alias="BILLING_ENABLED")
+    billing_provider: Literal["mock", "stripe"] = Field(default="mock", alias="BILLING_PROVIDER")
+    billing_mode: Literal["test", "live"] = Field(default="test", alias="BILLING_MODE")
+    stripe_secret_key: str = Field(default="", alias="STRIPE_SECRET_KEY")
+    stripe_publishable_key: str = Field(default="", alias="STRIPE_PUBLISHABLE_KEY")
+    stripe_webhook_secret: str = Field(default="", alias="STRIPE_WEBHOOK_SECRET")
+    billing_currency: str = Field(default="USD", alias="BILLING_CURRENCY")
+    billing_success_url: str = Field(
+        default="http://localhost:3000/dashboard/billing/success", alias="BILLING_SUCCESS_URL"
+    )
+    billing_cancel_url: str = Field(
+        default="http://localhost:3000/dashboard/billing/cancel", alias="BILLING_CANCEL_URL"
+    )
+    billing_portal_return_url: str = Field(
+        default="http://localhost:3000/dashboard/billing", alias="BILLING_PORTAL_RETURN_URL"
+    )
+    billing_trial_enabled: bool = Field(default=False, alias="BILLING_TRIAL_ENABLED")
+    billing_trial_days: int = Field(default=7, ge=1, le=90, alias="BILLING_TRIAL_DAYS")
+    billing_grace_period_days: int = Field(
+        default=3, ge=0, le=30, alias="BILLING_GRACE_PERIOD_DAYS"
+    )
+    billing_entitlement_cache_ttl_seconds: int = Field(
+        default=60, ge=5, le=3600, alias="BILLING_ENTITLEMENT_CACHE_TTL_SECONDS"
+    )
+    billing_webhook_max_retries: int = Field(
+        default=5, ge=1, le=20, alias="BILLING_WEBHOOK_MAX_RETRIES"
+    )
+    billing_reconciliation_interval_minutes: int = Field(
+        default=60, ge=5, le=1440, alias="BILLING_RECONCILIATION_INTERVAL_MINUTES"
+    )
+    billing_usage_reservation_ttl_minutes: int = Field(
+        default=30, ge=5, le=240, alias="BILLING_USAGE_RESERVATION_TTL_MINUTES"
+    )
+    billing_annual_plans_enabled: bool = Field(default=False, alias="BILLING_ANNUAL_PLANS_ENABLED")
+    billing_promotions_enabled: bool = Field(default=False, alias="BILLING_PROMOTIONS_ENABLED")
+
     # Logging
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
         default="INFO",
@@ -399,6 +436,10 @@ class Settings(BaseSettings):
             if "*" in self.allowed_origins_list or "*" in self.cors_origins_list:
                 raise ValueError(
                     "Wildcard CORS/Allowed origins are forbidden with credentialed cookies."
+                )
+            if self.billing_enabled and self.billing_provider == "mock":
+                raise ValueError(
+                    "Mock payment provider cannot be activated in production when BILLING_ENABLED=true."
                 )
         if self.session_absolute_expire_days < self.refresh_token_expire_days:
             raise ValueError("SESSION_ABSOLUTE_EXPIRE_DAYS must be >= REFRESH_TOKEN_EXPIRE_DAYS.")

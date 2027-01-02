@@ -1,6 +1,22 @@
 """SQLAlchemy ORM models registration."""
 
 from app.models.audit_log import AuditLog
+from app.models.billing import (
+    BillingCustomer,
+    CheckoutSession,
+    EntitlementOverride,
+    Invoice,
+    Payment,
+    Plan,
+    PlanPrice,
+    PlanVersion,
+    Subscription,
+    SubscriptionHistory,
+    UsageCounter,
+    UsageEvent,
+    UsageReservation,
+    WebhookEvent,
+)
 from app.models.brand import Brand, BrandAlias, BrandDomain, BrandIndustry
 from app.models.business_profile import BusinessProfile, OrganizationBrand, OrganizationMarket
 from app.models.competitor import Competitor
@@ -64,6 +80,7 @@ __all__ = [
     "AIUsageLog",
     "AuditLog",
     "AuthSession",
+    "BillingCustomer",
     "Brand",
     "BrandAlias",
     "BrandDomain",
@@ -71,6 +88,7 @@ __all__ = [
     "BusinessProfile",
     "BusinessWebsiteAnalysis",
     "ChangeIntelligenceRecord",
+    "CheckoutSession",
     "CollectionJob",
     "Competitor",
     "CompetitorDiscoveryCandidate",
@@ -80,11 +98,13 @@ __all__ = [
     "DataSource",
     "DetectedChange",
     "EmailVerificationToken",
+    "EntitlementOverride",
     "Industry",
     "InsightEvidence",
     "IntelligenceCategory",
     "IntelligenceInsight",
     "IntelligenceRun",
+    "Invoice",
     "MarketTrend",
     "MonitoringPreference",
     "NormalizedProduct",
@@ -96,6 +116,10 @@ __all__ = [
     "OrganizationMember",
     "OrganizationMarket",
     "PasswordResetToken",
+    "Payment",
+    "Plan",
+    "PlanPrice",
+    "PlanVersion",
     "PriceSnapshot",
     "ProductOpportunity",
     "ProductSnapshot",
@@ -112,5 +136,11 @@ __all__ = [
     "SourcePolicy",
     "SourceSubscription",
     "StrategicRecommendation",
+    "Subscription",
+    "SubscriptionHistory",
+    "UsageCounter",
+    "UsageEvent",
+    "UsageReservation",
     "User",
+    "WebhookEvent",
 ]

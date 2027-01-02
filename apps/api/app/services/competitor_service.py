@@ -22,6 +22,7 @@ from app.schemas.business_config import (
 )
 from app.services.audit_service import record_audit_event
 from app.services.brand_service import normalize_brand_name
+from app.services.entitlement_service import resolve_entitlements
 from app.utils.url_normalization import normalize_website_url
 
 
@@ -69,8 +70,17 @@ def get_workspace_competitor_capacity(
         or 0
     )
     active_manual = max(0, active_total - active_auto)
-    max_total = settings.max_active_competitors_per_workspace
-    max_auto = settings.max_ai_discovered_competitors_per_workspace
+    ent = resolve_entitlements(db, organization_id=organization_id, settings=settings)
+    max_total = min(
+        settings.max_active_competitors_per_workspace,
+        ent.get_limit("competitors_per_workspace", settings.max_active_competitors_per_workspace),
+    )
+    max_auto = min(
+        settings.max_ai_discovered_competitors_per_workspace,
+        ent.get_limit(
+            "auto_competitors_per_workspace", settings.max_ai_discovered_competitors_per_workspace
+        ),
+    )
     available_total = max(0, max_total - active_total)
     available_auto = max(0, min(max_auto - active_auto, max_total - active_total))
 

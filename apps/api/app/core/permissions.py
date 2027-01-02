@@ -40,6 +40,7 @@ class Permission(StrEnum):
     INTELLIGENCE_REVIEW = "intelligence.review"
     REPORTS_READ = "reports.read"
     REPORTS_MANAGE = "reports.manage"
+    BILLING_READ = "billing.read"
     BILLING_MANAGE = "billing.manage"
 
 
@@ -51,6 +52,10 @@ class PlatformPermission(StrEnum):
     GLOBAL_SOURCES_MANAGE = "global_sources.manage"
     SOURCE_POLICIES_REVIEW = "source_policies.review"
     REVIEW_REQUESTS_MANAGE = "review_requests.manage"
+    BILLING_VIEW = "platform.billing.view"
+    BILLING_MANAGE = "platform.billing.manage"
+    PLANS_MANAGE = "platform.plans.manage"
+    FINANCE_MANAGE = "platform.finance.manage"
 
 
 _READ_ONLY_WORKSPACE_PERMISSIONS: frozenset[Permission] = frozenset(
@@ -66,6 +71,7 @@ _READ_ONLY_WORKSPACE_PERMISSIONS: frozenset[Permission] = frozenset(
         Permission.ONBOARDING_READ,
         Permission.INTELLIGENCE_READ,
         Permission.REPORTS_READ,
+        Permission.BILLING_READ,
     }
 )
 

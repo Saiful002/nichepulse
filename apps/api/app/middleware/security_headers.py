@@ -23,6 +23,7 @@ _NO_STORE_PREFIXES = (
     "/api/v1/users",
     "/api/v1/organizations",
     "/api/v1/invitations",
+    "/api/v1/billing",
 )
 
 
@@ -56,7 +57,8 @@ class SecurityHeadersAndCSRFMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         settings = get_settings()
 
-        if settings.csrf_enabled and request.method in _STATE_CHANGING_METHODS:
+        is_webhook = request.url.path.startswith("/api/v1/billing/webhooks/")
+        if settings.csrf_enabled and request.method in _STATE_CHANGING_METHODS and not is_webhook:
             origin = _extract_origin(request.headers.get("origin"))
             referer_origin = _extract_origin(request.headers.get("referer"))
             request_origin = origin or referer_origin

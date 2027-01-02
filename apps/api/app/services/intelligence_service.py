@@ -38,6 +38,7 @@ from app.schemas.intelligence import (
 from app.services import intelligence_analyzers as analyzers
 from app.services.audit_service import record_audit_event
 from app.services.gemini_service import GeminiService
+from app.services.usage_service import commit_usage, reserve_usage
 from app.services.intelligence_evidence_service import compute_data_coverage
 from app.services.intelligence_prompts import M05_PROMPT_VERSION
 
@@ -173,6 +174,24 @@ def create_intelligence_run(
     )
     db.add(run)
     db.flush()
+
+    if payload.run_type != "scheduled_analysis":
+        usage_res = reserve_usage(
+            db,
+            organization_id=tenant.organization_id,
+            metric="on_demand_analysis",
+            quantity=1,
+            idempotency_key=f"intel-run:{run.id}",
+            settings=settings,
+            job_id=str(run.id),
+        )
+        commit_usage(
+            db,
+            organization_id=tenant.organization_id,
+            reservation_id=usage_res.id,
+            resource_type="intelligence_run",
+            resource_id=str(run.id),
+        )
 
     record_audit_event(
         db,

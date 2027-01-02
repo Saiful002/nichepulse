@@ -2,8 +2,10 @@
 
 from fastapi import APIRouter
 
+from app.api.v1.endpoints.admin_billing import router as admin_billing_router
 from app.api.v1.endpoints.admin_m03 import router as admin_m03_router
 from app.api.v1.endpoints.auth import router as auth_router
+from app.api.v1.endpoints.billing import router as billing_router
 from app.api.v1.endpoints.business_config import router as business_config_router
 from app.api.v1.endpoints.collection import router as collection_router
 from app.api.v1.endpoints.competitors import router as competitors_router
@@ -32,5 +34,7 @@ api_router.include_router(competitors_router)
 api_router.include_router(collection_router)
 api_router.include_router(intelligence_router)
 api_router.include_router(reports_router)
+api_router.include_router(billing_router)
 api_router.include_router(sources_monitoring_router)
 api_router.include_router(admin_m03_router)
+api_router.include_router(admin_billing_router)
